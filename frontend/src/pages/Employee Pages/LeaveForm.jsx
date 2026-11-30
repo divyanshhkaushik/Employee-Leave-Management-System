@@ -1,11 +1,21 @@
 import React, { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, CalendarDays } from 'lucide-react'
-import Heading from '../components/Heading.jsx'
-import Footer from '../components/Footer.jsx'
+import Heading from '../../components/Heading.jsx'
+import Footer from '../../components/Footer.jsx'
 
 const LeaveForm = () => {
   const navigate = useNavigate()
+
+  let loggedInUser = null
+  try {
+    loggedInUser = JSON.parse(sessionStorage.getItem('loggedInUser'))
+  } catch {
+    loggedInUser = null
+  }
+
+  const [employeeName, setEmployeeName] = useState(loggedInUser?.employee_name || '')
+  const [employeeId, setEmployeeId] = useState(loggedInUser?.employee_id || '')
   const [leaveType, setLeaveType] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -26,6 +36,8 @@ const LeaveForm = () => {
   }, [startDate, endDate, partialLeave])
 
   const clearForm = () => {
+    setEmployeeName('')
+    setEmployeeId('')
     setLeaveType('')
     setStartDate('')
     setEndDate('')
@@ -71,12 +83,12 @@ const LeaveForm = () => {
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label className="mb-2 block text-sm font-semibold text-[#263E32]" htmlFor="employeeName">Employee Name</label>
-                <input id="employeeName" value="Divyansh Kaushik" readOnly className={`${inputClass} cursor-default bg-[#F2F5F2] text-[#52665B]`} />
+                <input id="employeeName" name="employeeName" value={employeeName} onChange={(event) => setEmployeeName(event.target.value)} required placeholder="Enter employee name" className={inputClass} />
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-semibold text-[#263E32]" htmlFor="employeeId">Employee ID</label>
-                <input id="employeeId" value="EMP-1024" readOnly className={`${inputClass} cursor-default bg-[#F2F5F2] text-[#52665B]`} />
+                <input id="employeeId" name="employeeId" value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} required placeholder="Enter employee ID" className={inputClass} />
               </div>
 
               <div className="sm:col-span-2">

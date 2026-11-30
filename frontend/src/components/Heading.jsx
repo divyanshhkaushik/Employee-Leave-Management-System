@@ -1,14 +1,8 @@
 import React from 'react'
 import logo from '../assets/elms-logo.svg'
-import { useNavigate } from 'react-router-dom'
-import LoginPage from '../pages/LoginPage.jsx'
+import { CircleHelp } from 'lucide-react'
 
 const Heading = () => {
-  const navigate = useNavigate();
-
-  const handleNavigate = () => {
-    navigate('/login');
-  }
   return (
     <header className="relative flex h-20 w-full items-center justify-between bg-[#FAFAF6] px-5 sm:px-12">
       <img
@@ -21,12 +15,14 @@ const Heading = () => {
         Employee Leave Management System
       </h1>
 
-      <button
-        className="h-11 min-w-[82px] shrink-0 rounded-lg border border-[#284F3E] bg-[#284F3E] text-base font-semibold text-white cursor-pointer hover:bg-[#1F4032] sm:min-w-24"
-        type="button" onClick={handleNavigate}
+      <a
+        href="#support"
+        className="flex h-11 shrink-0 items-center gap-2 rounded-xl border border-[#284F3E] bg-[#284F3E] px-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(40,79,62,0.14)] transition hover:bg-[#1F4032] sm:px-4"
       >
-        Login
-      </button>
+        <CircleHelp size={18} />
+        <span className="hidden md:inline">Support &amp; FAQs</span>
+        <span className="md:hidden">Support</span>
+      </a>
     </header>
   )
 }

@@ -4,6 +4,7 @@ const cors = require("cors");
 const express = require("express");
 const pool = require("./config/db");
 const { login } = require("./controllers/authController");
+const adminRoutes = require("./routes/adminRoutes");
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.get("/", async (req, res) => {
 });
 
 app.post("/api/auth/login", login);
+app.use("/api/admin", adminRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ message: "Route not found." });

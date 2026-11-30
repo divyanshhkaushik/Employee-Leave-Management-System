@@ -1,22 +1,26 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import LandingPage from './pages/LandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
-import EmployeeDashboard from './pages/EmployeeDashboard.jsx'
-import LeaveForm from './pages/LeaveForm.jsx'
-import AdminDashboard from './pages/AdminDashboard.jsx'
-import { useState } from 'react'
+import EmployeeDashboard from './pages/Employee Pages/EmployeeDashboard.jsx'
+import LeaveForm from './pages/Employee Pages/LeaveForm.jsx'
+import AdminDashboard from './pages/Admin Pages/AdminDashboard.jsx'
+import AddEmployee from './pages/Admin Pages/AddEmployee.jsx'
+import ManageEmployees from './pages/Admin Pages/ManageEmployees.jsx'
+
 function App() {
- return (
+  return (
     <BrowserRouter>
-     <Routes>
-      <Route path="/" element={<LandingPage/>}/>
-      <Route path="/login" element={<LoginPage/>}/>
-      <Route path="/dashboard" element={<EmployeeDashboard/>}/>
-      <Route path="/leave-form" element={<LeaveForm/>}/>
-      <Route path="/admin/dashboard" element={<AdminDashboard/>}/>
-     </Routes>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/dashboard" element={<EmployeeDashboard />} />
+        <Route path="/leave-form" element={<LeaveForm />} />
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Route path="/admin/add-employee" element={<AddEmployee />} />
+        <Route path="/admin/manage-employees" element={<ManageEmployees />} />
+      </Routes>
     </BrowserRouter>
- )
+  )
 }
 
 export default App

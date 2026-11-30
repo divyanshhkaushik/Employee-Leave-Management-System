@@ -1,18 +1,26 @@
 import React from 'react'
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import landingImg from '../assets/landing-page-img.svg'
-import elmsLogo from '../assets/elms-logo.svg'
-import dashboardLogo from '../assets/dashboard-logo.png'
-import Heading from '../components/Heading.jsx'
-import Footer from '../components/Footer.jsx'
-import EmployeeDashboardsCard from '../components/LeaveSnapshotCards.jsx'
-import LeaveRequestCard from '../components/LeaveRequestCard.jsx'
-import LeaveCalendar from '../components/LeaveCalender.jsx'
-import HolidayCard from '../components/HolidayCard.jsx'
+import { useLocation, useNavigate } from 'react-router-dom'
+import dashboardLogo from '../../assets/dashboard-logo.png'
+import Heading from '../../components/Heading.jsx'
+import Footer from '../../components/Footer.jsx'
+import EmployeeDashboardsCard from '../../components/LeaveSnapshotCards.jsx'
+import LeaveRequestCard from '../../components/LeaveRequestCard.jsx'
+import LeaveCalendar from '../../components/LeaveCalender.jsx'
+import HolidayCard from '../../components/HolidayCard.jsx'
 
 const EmployeeDashboard = () => {
   const navigate = useNavigate()
+  const location = useLocation()
+
+  let storedUser = null
+  try {
+    storedUser = JSON.parse(sessionStorage.getItem('loggedInUser'))
+  } catch {
+    storedUser = null
+  }
+
+  const loggedInUser = location.state?.user || storedUser
+  const employeeName = loggedInUser?.employee_name || 'Employee'
 
   return (
     <div id="top" className="flex min-h-screen flex-col bg-[#FAFAF6]">
@@ -26,7 +34,7 @@ const EmployeeDashboard = () => {
             </p>
 
             <h1 className="text-4xl font-bold leading-tight text-[#263E32] sm:text-5xl lg:text-6xl">
-              Welcome, Divyansh
+              Welcome, {employeeName}
             </h1>
 
             <p className="mt-5 max-w-md text-lg leading-8 text-[#52665B]">

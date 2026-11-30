@@ -13,7 +13,7 @@ const login = async (req, res) => {
   try {
     const result = await pool.query(
       `
-      SELECT id, email
+      SELECT id, email, employee_name, employee_id, is_active
       FROM public.users
       WHERE LOWER(email) = LOWER($1)
         AND password = $2
@@ -25,6 +25,14 @@ const login = async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(401).json({
         message: "Invalid email or password.",
+      });
+    }
+
+    const user = result.rows[0]
+
+    if (user.is_active === false) {
+      return res.status(403).json({
+        message: "This employee account is inactive.",
       });
     }
 

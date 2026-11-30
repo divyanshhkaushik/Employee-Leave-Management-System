@@ -30,14 +30,10 @@ const EmployeeDashboardsCard = () => {
 
       <div className="mx-auto grid max-w-7xl gap-5 md:grid-cols-3">
         {cards.map((card) => {
-          const progress =
-            card.entitled === 0
-              ? 0
-              : Math.min((card.taken / card.entitled) * 100, 100)
+          const progress = card.entitled === 0 ? 0 : Math.min((card.taken/card.entitled)*100,100)
 
           return (
-            <article
-              key={card.title}
+            <article key={card.title}
               className="rounded-2xl border border-[#DDE5DE] bg-white p-6 shadow-sm"
             >
               <div className="flex items-start justify-between gap-4">
