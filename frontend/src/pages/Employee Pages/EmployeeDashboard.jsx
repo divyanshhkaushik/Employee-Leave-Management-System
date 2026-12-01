@@ -1,5 +1,5 @@
-import React from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import dashboardLogo from '../../assets/dashboard-logo.png'
 import Heading from '../../components/Heading.jsx'
 import Footer from '../../components/Footer.jsx'
@@ -10,17 +10,31 @@ import HolidayCard from '../../components/HolidayCard.jsx'
 
 const EmployeeDashboard = () => {
   const navigate = useNavigate()
-  const location = useLocation()
+  const [employeeName, setEmployeeName] = useState('Employee')
 
-  let storedUser = null
-  try {
-    storedUser = JSON.parse(sessionStorage.getItem('loggedInUser'))
-  } catch {
-    storedUser = null
-  }
+  useEffect(() => {
+    const fetchAuthenticatedUser = async () => {
+      try {
+        const response = await fetch('http://localhost:3000/api/auth/me', {
+          credentials: 'include',
+        })
 
-  const loggedInUser = location.state?.user || storedUser
-  const employeeName = loggedInUser?.employee_name || 'Employee'
+        const data = await response.json()
+
+        if (!response.ok) {
+          navigate('/login', { replace: true })
+          return
+        }
+
+        setEmployeeName(data.user.employee_name || 'Employee')
+      } catch (error) {
+        console.error('Failed to fetch authenticated employee:', error)
+        navigate('/login', { replace: true })
+      }
+    }
+
+    fetchAuthenticatedUser()
+  }, [navigate])
 
   return (
     <div id="top" className="flex min-h-screen flex-col bg-[#FAFAF6]">
