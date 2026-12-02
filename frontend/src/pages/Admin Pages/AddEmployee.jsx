@@ -58,7 +58,10 @@ const AddEmployee = () => {
         'http://localhost:3000/api/admin/add-employee',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('token')}`,
+          },
           body: JSON.stringify(formData)
         }
       )
@@ -66,6 +69,12 @@ const AddEmployee = () => {
       const data = await response.json()
 
       if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.removeItem('token')
+          localStorage.removeItem('user')
+          navigate('/login', { replace: true })
+          return
+        }
         setError(data.message || 'Unable to add employee. Please try again.')
         return
       }

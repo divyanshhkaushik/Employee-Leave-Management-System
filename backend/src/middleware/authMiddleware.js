@@ -1,12 +1,20 @@
 const jwt = require("jsonwebtoken");
 
-const authenticate = (req, res, next) => {
-  const token = req.cookies?.authToken;
+const authenticateToken = (req, res, next) => {
+  const authorization = req.headers.authorization;
 
-  if (!token) {
+  if (!authorization) {
     return res.status(401).json({
       success: false,
-      message: "Authentication required.",
+      message: "Authentication required. Authorization header is missing.",
+    });
+  }
+
+  const parts = authorization.split(" ");
+  if (parts.length !== 2 || parts[0] !== "Bearer" || !parts[1]) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid Authorization header format. Use Bearer <token>.",
     });
   }
 
@@ -19,14 +27,21 @@ const authenticate = (req, res, next) => {
   }
 
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
-    next();
+    req.user = jwt.verify(parts[1], process.env.JWT_SECRET);
+    return next();
   } catch (error) {
+    if (error.name === "TokenExpiredError") {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication token has expired.",
+      });
+    }
+
     return res.status(401).json({
       success: false,
-      message: "Your session has expired or is invalid.",
+      message: "Authentication token is invalid.",
     });
   }
 };
 
-module.exports = authenticate;
+module.exports = authenticateToken;

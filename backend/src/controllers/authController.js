@@ -43,26 +43,21 @@ const login = async (req, res) => {
     const token = jwt.sign(
       { id: user.id, role: user.role, employeeId: user.employee_id },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN || "1h" }
+      { expiresIn: "30m" }
     );
-
-    res.cookie("authToken", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      maxAge: 60 * 60 * 1000,
-      path: "/",
-    });
 
     res.set("Cache-Control", "no-store");
 
     return res.status(200).json({
       success: true,
       message: "Login successful.",
+      token, //token is returned here in form of JSON
       user,
     });
   } catch (error) {
     console.error("Login failed:", error);
+    console.log("Error name:", error.name);
+    console.log("Error message:", error.message);
 
     return res.status(500).json({
       success: false,
@@ -87,22 +82,15 @@ const getAuthenticatedUser = async (req, res) => {
       user,
     });
   } catch (error) {
-    console.error("Failed to fetch authenticated user:", error);
+    console.log(error.message);
     return res.status(500).json({
       success: false,
-      message: "Unable to retrieve the authenticated user.",
+      error: error.message,
     });
   }
 };
 
 const logout = (req, res) => {
-  res.clearCookie("authToken", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-    path: "/",
-  });
-
   return res.status(200).json({
     success: true,
     message: "Logged out successfully.",
