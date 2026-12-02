@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, CalendarDays } from 'lucide-react'
 import Heading from '../../components/Heading.jsx'
@@ -7,33 +7,72 @@ import Footer from '../../components/Footer.jsx'
 const LeaveForm = () => {
   const navigate = useNavigate()
 
-  let loggedInUser = null
-  try {
-    loggedInUser = JSON.parse(sessionStorage.getItem('loggedInUser'))
-  } catch {
-    loggedInUser = null
-  }
+  const [employeeName, setEmployeeName] = useState('')
+  const [employeeId, setEmployeeId] = useState('')
 
-  const [employeeName, setEmployeeName] = useState(loggedInUser?.employee_name || '')
-  const [employeeId, setEmployeeId] = useState(loggedInUser?.employee_id || '')
+  useEffect(() => {
+    const fetchAuthenticatedUser = async () => {
+      try {
+        const response = await fetch('http://localhost:3000/api/auth/me', {
+          credentials: 'include',
+        })
+
+        const data = await response.json()
+
+        if (!response.ok) {
+          navigate('/login', { replace: true })
+          return
+        }
+
+        setEmployeeName(data.user.employee_name || '')
+        setEmployeeId(data.user.employee_id || '')
+      } catch (error) {
+        console.error('Failed to fetch authenticated employee:', error)
+        navigate('/login', { replace: true })
+      }
+    }
+
+    fetchAuthenticatedUser()
+  }, [navigate])
+
   const [leaveType, setLeaveType] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
-  const [partialLeave, setPartialLeave] = useState('no')
-  const [partialPeriod, setPartialPeriod] = useState('Morning')
+  const [dayLeaveTypes, setDayLeaveTypes] = useState({})
   const [comment, setComment] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [formError, setFormError] = useState('')
 
-  const totalDays = useMemo(() => {
-    if (!startDate || !endDate) return 0
+  const leaveDays = useMemo(() => {
+    if (!startDate || !endDate) return []
 
     const start = new Date(`${startDate}T00:00:00`)
     const end = new Date(`${endDate}T00:00:00`)
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return 0
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return []
 
-    const calendarDays = Math.floor((end - start) / 86400000) + 1
-    return partialLeave === 'yes' ? Math.max(calendarDays - 0.5, 0.5) : calendarDays
-  }, [startDate, endDate, partialLeave])
+    const weekdays = []
+    const current = new Date(start)
+
+    while (current <= end) {
+      const day = current.getDay()
+      if (day !== 0 && day !== 6) {
+        const year = current.getFullYear()
+        const month = String(current.getMonth() + 1).padStart(2, '0')
+        const date = String(current.getDate()).padStart(2, '0')
+        weekdays.push(`${year}-${month}-${date}`)
+      }
+      current.setDate(current.getDate() + 1)
+    }
+
+    return weekdays
+  }, [startDate, endDate])
+
+  const totalDays = useMemo(() => {
+    return leaveDays.reduce((total, date) => {
+      const leaveForDay = dayLeaveTypes[date] || 'full'
+      return total + (leaveForDay === 'full' ? 1 : 0.5)
+    }, 0)
+  }, [leaveDays, dayLeaveTypes])
 
   const clearForm = () => {
     setEmployeeName('')
@@ -41,14 +80,26 @@ const LeaveForm = () => {
     setLeaveType('')
     setStartDate('')
     setEndDate('')
-    setPartialLeave('no')
-    setPartialPeriod('Morning')
+    setDayLeaveTypes({})
     setComment('')
     setSubmitted(false)
+    setFormError('')
+  }
+
+  const handleDayLeaveChange = (date, value) => {
+    setDayLeaveTypes((previous) => ({
+      ...previous,
+      [date]: value,
+    }))
   }
 
   const handleSubmit = (event) => {
     event.preventDefault()
+    if (leaveDays.length === 0) {
+      setFormError('Please select at least one leave day.')
+      return
+    }
+    setFormError('')
     setSubmitted(true)
   }
 
@@ -79,6 +130,11 @@ const LeaveForm = () => {
                 Leave request submitted successfully.
               </p>
             )}
+            {formError && (
+              <p role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
+                {formError}
+              </p>
+            )}
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
@@ -98,8 +154,6 @@ const LeaveForm = () => {
                   <option>Casual Leave</option>
                   <option>Sick Leave</option>
                   <option>Earned Leave</option>
-                  <option>Privilege Leave</option>
-                  <option>Compensatory Off</option>
                   <option>Maternity/Paternity Leave</option>
                 </select>
               </div>
@@ -125,23 +179,49 @@ const LeaveForm = () => {
                 <input id="totalDays" value={totalDays || ''} placeholder="0" readOnly className={`${inputClass} cursor-default bg-[#F2F5F2] font-bold text-[#284F3E]`} />
               </div>
 
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-[#263E32]" htmlFor="partialLeave">Partial Leave</label>
-                <select id="partialLeave" value={partialLeave} onChange={(event) => setPartialLeave(event.target.value)} className={inputClass}>
-                  <option value="no">No</option>
-                  <option value="yes">Yes</option>
-                </select>
-              </div>
-
-              {partialLeave === 'yes' && (
+              {leaveDays.length > 0 ? (
                 <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-semibold text-[#263E32]" htmlFor="partialPeriod">Partial Leave Period</label>
-                  <select id="partialPeriod" value={partialPeriod} onChange={(event) => setPartialPeriod(event.target.value)} className={inputClass}>
-                    <option>Morning</option>
-                    <option>Afternoon</option>
-                  </select>
+                  <div className="mb-3 flex items-end justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-[#263E32]">Select leave for each day</p>
+                      <p className="mt-1 text-xs text-[#7A8B80]">Saturday and Sunday are excluded automatically.</p>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3">
+                    {leaveDays.map((date) => {
+                      const formattedDate = new Date(`${date}T00:00:00`).toLocaleDateString('en-US', {
+                        weekday: 'short',
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })
+
+                      return (
+                        <div key={date} className="grid items-center gap-3 rounded-xl border border-[#E4E9E5] bg-[#FBFCFA] p-3 sm:grid-cols-[1fr_220px]">
+                          <label htmlFor={`leave-${date}`} className="text-sm font-semibold text-[#263E32]">
+                            {formattedDate}
+                          </label>
+                          <select
+                            id={`leave-${date}`}
+                            value={dayLeaveTypes[date] || 'full'}
+                            onChange={(event) => handleDayLeaveChange(date, event.target.value)}
+                            className={inputClass}
+                          >
+                            <option value="full">Full day</option>
+                            <option value="morning">Partial - Morning</option>
+                            <option value="afternoon">Partial - Afternoon</option>
+                          </select>
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
-              )}
+              ) : startDate && endDate ? (
+                <div className="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                  No working days are included in this date range.
+                </div>
+              ) : null}
 
               <div className="sm:col-span-2">
                 <label className="mb-2 block text-sm font-semibold text-[#263E32]" htmlFor="comment">Comment</label>
