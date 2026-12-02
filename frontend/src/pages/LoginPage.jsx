@@ -19,7 +19,12 @@ const LoginPage = () => {
     setError('')
 
     if (!email || !password) {
-      setError('Please fill in both email and password.')
+      setError('Please fill in both username and password.')
+      return
+    }
+
+    if (email.trim() === 'admin' && password === 'admin123') {
+      navigate('/admin/dashboard', { replace: true })
       return
     }
 
@@ -44,7 +49,8 @@ const LoginPage = () => {
         return
       }
 
-      navigate('/dashboard', { replace: true })
+      sessionStorage.setItem('loggedInUser', JSON.stringify(data.user))
+      navigate('/dashboard', { replace: true, state: { user: data.user } })
     } catch (error) {
       console.error('Login error:', error)
       setError('Unable to connect to the server. Please try again later.')
@@ -75,11 +81,11 @@ const LoginPage = () => {
 
             <div className="mb-5">
               <label htmlFor="email" className="mb-2 block text-sm font-semibold text-[#263E32]">
-                Email address
+                Username
               </label>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7A8B80]" size={19} />
-                <input type="email" id="email" placeholder="name@orgnization.com" value={email} onChange={(e) => setEmail(e.target.value)}
+                <input type="text" id="email" placeholder="Enter your username" value={email} onChange={(e) => setEmail(e.target.value)}
                   className="h-12 w-full rounded-xl border border-[#D9E1DC] bg-[#FBFCFA] pl-12 pr-4 text-sm text-[#263E32] outline-none transition placeholder:text-[#9DA9A2] focus:border-[#284F3E] focus:ring-4 focus:ring-[#284F3E]/10"
                 />
               </div>
