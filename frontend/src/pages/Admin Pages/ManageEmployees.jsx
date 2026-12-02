@@ -16,10 +16,19 @@ const ManageEmployees = () => {
     setError('')
 
     try {
-      const response = await fetch('http://localhost:3000/api/admin/employees')
+      const response = await fetch('http://localhost:3000/api/admin/employees', {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+      })
       const data = await response.json()
 
       if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.removeItem('token')
+          localStorage.removeItem('user')
+          navigate('/login', { replace: true })
+        }
         throw new Error(data.message || 'Unable to load employees.')
       }
 
@@ -49,13 +58,21 @@ const ManageEmployees = () => {
         `http://localhost:3000/api/admin/employees/${employee.id}/status`,
         {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('token')}`,
+          },
           body: JSON.stringify({ isActive: nextStatus }),
         }
       )
       const data = await response.json()
 
       if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.removeItem('token')
+          localStorage.removeItem('user')
+          navigate('/login', { replace: true })
+        }
         throw new Error(data.message || 'Unable to update employee status.')
       }
 

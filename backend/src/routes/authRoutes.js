@@ -10,6 +10,6 @@ const {
 
 router.post("/login", login);
 router.get("/me", authenticate, getAuthenticatedUser);
-router.post("/logout", authenticate, logout);
+router.post("/logout", logout);
 
 module.exports = router;

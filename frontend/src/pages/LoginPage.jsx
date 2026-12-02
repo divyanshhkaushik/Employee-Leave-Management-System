@@ -23,17 +23,11 @@ const LoginPage = () => {
       return
     }
 
-    if (email.trim() === 'admin' && password === 'admin123') {
-      navigate('/admin/dashboard', { replace: true })
-      return
-    }
-
     setLoading(true)
 
     try {
       const response = await fetch('http://localhost:3000/api/auth/login', {
         method: 'POST',
-        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -46,15 +40,29 @@ const LoginPage = () => {
       const data = await response.json()
 
       if (!response.ok) {
-        setError(data.message || 'Login failed. Please try again.')
-        return
-      }
+  console.error("Login response error:", {
+    status: response.status,
+    statusText: response.statusText,
+    data,
+  })
 
-      sessionStorage.setItem('loggedInUser', JSON.stringify(data.user))
-      navigate('/dashboard', { replace: true, state: { user: data.user } })
+  setError(data.message || "Login failed. Please try again.")
+  return
+}
+
+      // Save the token and user data to localStorage
+      localStorage.setItem('token', data.token)
+      localStorage.setItem('user', JSON.stringify(data.user))
+
+      if (data.user.role === 'admin') {  //checks for db table
+        navigate('/admin/dashboard', { replace: true, state: { user: data.user } })
+      } else {
+        navigate('/dashboard', { replace: true, state: { user: data.user } })
+      }
     } catch (error) {
-      console.error('Login error:', error)
-      setError('Unable to connect to the server. Please try again later.')
+      //console.error('Login error:', error)
+      console.log(error.message);
+      //setError('Unable to connect to the server. Please try again later.')
     } finally {
       setLoading(false)
     }
