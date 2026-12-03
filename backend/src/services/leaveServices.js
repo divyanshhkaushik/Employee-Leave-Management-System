@@ -1,0 +1,41 @@
+const pool = require("../config/db");
+
+const getLeaveTypes = async () => {
+  const result = await pool.query(
+    `SELECT id, leave_name, allows_half_days
+     FROM public.leave_types
+     WHERE is_active
+     ORDER BY id`
+  );
+  return result.rows;
+};
+
+const createLeaveRequest = async (userId, request) => {
+  const { leaveTypeId, startDate, endDate, dayDetails, comment } = request;
+  const hasHalfDays = dayDetails.some((day) => day.type !== "full");
+  const totalDays = dayDetails.reduce((total, day) => total + (day.type === "full" ? 1 : 0.5), 0);
+
+  const result = await pool.query(
+    `WITH employee AS (
+       SELECT employee_id, manager_id FROM public.users WHERE id = $1 AND is_active
+     ), leave_type AS (
+       SELECT id, allows_half_days FROM public.leave_types WHERE id = $2 AND is_active
+     ), created AS (
+       INSERT INTO public.leave_requests
+         (employee_id, manager_id, leave_type_id, start_date, end_date, total_days, day_details, reason)
+       SELECT employee.employee_id, employee.manager_id, leave_type.id, $3, $4, $5, $6::jsonb, $7
+       FROM employee CROSS JOIN leave_type
+       WHERE employee.manager_id IS NOT NULL AND (NOT $8::boolean OR leave_type.allows_half_days)
+       RETURNING id, status
+     )
+     SELECT (SELECT row_to_json(created) FROM created) AS request,
+            EXISTS (SELECT 1 FROM employee) AS active_employee,
+            EXISTS (SELECT 1 FROM employee WHERE manager_id IS NOT NULL) AS has_manager,
+            EXISTS (SELECT 1 FROM leave_type) AS active_leave_type`,
+    [userId, leaveTypeId, startDate, endDate, totalDays, JSON.stringify(dayDetails), comment || null, hasHalfDays]
+  );
+
+  return result.rows[0];
+};
+
+module.exports = { getLeaveTypes, createLeaveRequest };

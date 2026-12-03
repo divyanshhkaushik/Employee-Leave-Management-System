@@ -1,38 +1,91 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, CalendarDays } from 'lucide-react'
 import Heading from '../../components/Heading.jsx'
 import Footer from '../../components/Footer.jsx'
+import SuccessPopup from '../../components/SuccessPopup.jsx'
+
+const leaveRequestsUrl = 'http://localhost:3000/api/leave-requests'
 
 const LeaveForm = () => {
   const navigate = useNavigate()
 
   const [employeeName, setEmployeeName] = useState('')
   const [employeeId, setEmployeeId] = useState('')
+  const [approverName, setApproverName] = useState('')
+  const [approverRole, setApproverRole] = useState('')
+  const [leaveTypes, setLeaveTypes] = useState([])
+  const [loadingLeaveTypes, setLoadingLeaveTypes] = useState(true)
+  const [leaveTypesError, setLeaveTypesError] = useState('')
+  const [successModalOpen, setSuccessModalOpen] = useState(false)
 
   useEffect(() => {
     const fetchAuthenticatedUser = async () => {
       try {
+        const token = localStorage.getItem('token')
+        if (!token) {
+          navigate('/login', { replace: true })
+          return
+        }
+
         const response = await fetch('http://localhost:3000/api/auth/me', {
-          credentials: 'include',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         })
 
         const data = await response.json()
 
         if (!response.ok) {
+            console.log('Status:', response.status)
+            console.log('Status text:', response.statusText)
+            console.log('Backend message:', data.message)
+            console.log('Full response:', {
+              status: response.status,
+              statusText: response.statusText,
+              data,
+            })
+          
           navigate('/login', { replace: true })
           return
         }
 
         setEmployeeName(data.user.employee_name || '')
         setEmployeeId(data.user.employee_id || '')
+        setApproverName(data.user.approver_name || '')
+        setApproverRole(data.user.approver_role || '')
       } catch (error) {
         console.error('Failed to fetch authenticated employee:', error)
+        console.log('Error name:', error.name)
+        console.log('Error message:', error.message)
+        console.log('Full error:', error)
         navigate('/login', { replace: true })
       }
     }
 
     fetchAuthenticatedUser()
+
+    const loadLeaveTypes = async () => {
+      const token = localStorage.getItem('token')
+      if (!token) return
+
+      try {
+        const response = await fetch(`${leaveRequestsUrl}/types`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!response.ok) throw new Error('Unable to load leave types.')
+
+        const data = await response.json()
+        setLeaveTypes(data.leaveTypes)
+        if (!data.leaveTypes.length) setLeaveTypesError('No leave types are currently available.')
+      } catch {
+        setLeaveTypesError('Unable to load leave types. Refresh the page to try again.')
+      } finally {
+        setLoadingLeaveTypes(false)
+      }
+    }
+
+    loadLeaveTypes()
   }, [navigate])
 
   const [leaveType, setLeaveType] = useState('')
@@ -41,7 +94,9 @@ const LeaveForm = () => {
   const [dayLeaveTypes, setDayLeaveTypes] = useState({})
   const [comment, setComment] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
+  const allowsHalfDays = leaveTypes.find((type) => String(type.id) === leaveType)?.allows_half_days
 
   const leaveDays = useMemo(() => {
     if (!startDate || !endDate) return []
@@ -75,14 +130,13 @@ const LeaveForm = () => {
   }, [leaveDays, dayLeaveTypes])
 
   const clearForm = () => {
-    setEmployeeName('')
-    setEmployeeId('')
     setLeaveType('')
     setStartDate('')
     setEndDate('')
     setDayLeaveTypes({})
     setComment('')
     setSubmitted(false)
+    setSuccessModalOpen(false)
     setFormError('')
   }
 
@@ -93,14 +147,63 @@ const LeaveForm = () => {
     }))
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    if (isSubmitting || submitted || !employeeId || !leaveType) return
     if (leaveDays.length === 0) {
       setFormError('Please select at least one leave day.')
       return
     }
+
+    const token = localStorage.getItem('token')
+    if (!token) {
+      navigate('/login', { replace: true })
+      return
+    }
+
     setFormError('')
-    setSubmitted(true)
+    setIsSubmitting(true)
+    try {
+      const response = await fetch(leaveRequestsUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          leaveTypeId: Number(leaveType),
+          startDate,
+          endDate,
+          dayDetails: leaveDays.map((date) => ({ date, type: dayLeaveTypes[date] || 'full' })),
+          comment,
+        }),
+      })
+
+      if (response.status === 401) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        navigate('/login', { replace: true })
+        return
+      }
+
+      if (response.status !== 201) {
+        const data = await response.json().catch(() => null)
+        setFormError(data?.message || 'Unable to submit your leave request. Please try again.')
+        return
+      }
+
+      setSubmitted(true)
+      setSuccessModalOpen(true)
+    } catch (error) {
+      console.log('Leave submission error:', error)
+      console.error('Error object:', error)
+      console.log('Error name:', error.name)
+      console.log('Error message:', error.message)
+
+      setFormError('Unable to reach the server. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const inputClass = 'h-12 w-full rounded-xl border border-[#D9E1DC] bg-[#FBFCFA] px-4 text-sm text-[#263E32] outline-none transition placeholder:text-[#9DA9A2] focus:border-[#284F3E] focus:ring-4 focus:ring-[#284F3E]/10'
@@ -125,36 +228,44 @@ const LeaveForm = () => {
               <h1 className="mt-2 text-3xl font-bold text-[#263E32]">Apply for Leave</h1>
             </div>
 
-            {submitted && (
-              <p role="status" className="mb-6 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-800">
-                Leave request submitted successfully.
-              </p>
-            )}
+            <SuccessPopup
+              open={successModalOpen}
+              title="Leave Request Submitted"
+              message="Your leave request was submitted successfully."
+              buttonText="Back to Dashboard"
+              onButtonClick={() => navigate('/dashboard')}
+            />
+
             {formError && (
               <p role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
                 {formError}
               </p>
             )}
+            {leaveTypesError && (
+              <p role="alert" className="mb-6 text-sm font-semibold text-red-800">{leaveTypesError}</p>
+            )}
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <fieldset disabled={isSubmitting || submitted} className="grid min-w-0 gap-5 sm:grid-cols-2">
               <div>
                 <label className="mb-2 block text-sm font-semibold text-[#263E32]" htmlFor="employeeName">Employee Name</label>
-                <input id="employeeName" name="employeeName" value={employeeName} onChange={(event) => setEmployeeName(event.target.value)} required placeholder="Enter employee name" className={inputClass} />
+                <input id="employeeName" name="employeeName" value={employeeName} readOnly className={inputClass} />
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-semibold text-[#263E32]" htmlFor="employeeId">Employee ID</label>
-                <input id="employeeId" name="employeeId" value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} required placeholder="Enter employee ID" className={inputClass} />
+                <input id="employeeId" name="employeeId" value={employeeId} readOnly className={inputClass} />
               </div>
 
               <div className="sm:col-span-2">
                 <label className="mb-2 block text-sm font-semibold text-[#263E32]" htmlFor="leaveType">Leave Type</label>
-                <select id="leaveType" value={leaveType} onChange={(event) => setLeaveType(event.target.value)} required className={inputClass}>
-                  <option value="" disabled>Select a leave type</option>
-                  <option>Casual Leave</option>
-                  <option>Sick Leave</option>
-                  <option>Earned Leave</option>
-                  <option>Maternity/Paternity Leave</option>
+                <select id="leaveType" value={leaveType} onChange={(event) => {
+                  setLeaveType(event.target.value)
+                  setDayLeaveTypes({})
+                }} disabled={loadingLeaveTypes || !leaveTypes.length} required className={inputClass}>
+                  <option value="" disabled>{loadingLeaveTypes ? 'Loading leave types…' : 'Select a leave type'}</option>
+                  {leaveTypes.map((type) => (
+                    <option key={type.id} value={type.id}>{type.leave_name}</option>
+                  ))}
                 </select>
               </div>
 
@@ -209,8 +320,8 @@ const LeaveForm = () => {
                             className={inputClass}
                           >
                             <option value="full">Full day</option>
-                            <option value="morning">Partial - Morning</option>
-                            <option value="afternoon">Partial - Afternoon</option>
+                            <option value="morning" disabled={!allowsHalfDays}>Partial - Morning</option>
+                            <option value="afternoon" disabled={!allowsHalfDays}>Partial - Afternoon</option>
                           </select>
                         </div>
                       )
@@ -227,19 +338,23 @@ const LeaveForm = () => {
                 <label className="mb-2 block text-sm font-semibold text-[#263E32]" htmlFor="comment">Comment</label>
                 <textarea id="comment" rows="4" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add a reason or any important details..." className="w-full resize-none rounded-xl border border-[#D9E1DC] bg-[#FBFCFA] px-4 py-3 text-sm text-[#263E32] outline-none transition placeholder:text-[#9DA9A2] focus:border-[#284F3E] focus:ring-4 focus:ring-[#284F3E]/10" />
               </div>
-            </div>
+            </fieldset>
 
             <div className="mt-6 border-t border-[#EDF1EE] pt-5">
               <p className="text-xs font-medium text-[#7A8B80]">Approver</p>
-              <p className="mt-1 text-sm font-normal text-[#52665B]">Priya Sharma — Team Lead</p>
+              <p className="mt-1 text-sm font-normal text-[#52665B]">
+                {approverName
+                  ? `${approverName}${approverRole ? ` — ${approverRole}` : ''}`
+                  : 'No approver assigned'}
+              </p>
             </div>
 
             <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button type="button" onClick={clearForm} className="h-12 rounded-xl border border-[#C9D4CD] px-7 text-sm font-bold text-[#52665B] transition hover:border-[#284F3E] hover:bg-[#F4F7F2]">
+              <button type="button" onClick={clearForm} disabled={isSubmitting} className="h-12 rounded-xl border border-[#C9D4CD] px-7 text-sm font-bold text-[#52665B] transition hover:border-[#284F3E] hover:bg-[#F4F7F2] disabled:opacity-50">
                 Clear
               </button>
-              <button type="submit" className="h-12 rounded-xl bg-[#284F3E] px-8 text-sm font-bold text-white shadow-[0_10px_24px_rgba(40,79,62,0.18)] transition hover:bg-[#1F4032] focus:outline-none focus:ring-4 focus:ring-[#284F3E]/20">
-                Submit Leave Request
+              <button type="submit" disabled={isSubmitting || submitted || !employeeId || !leaveType} className="h-12 rounded-xl bg-[#284F3E] px-8 text-sm font-bold text-white shadow-[0_10px_24px_rgba(40,79,62,0.18)] transition hover:bg-[#1F4032] focus:outline-none focus:ring-4 focus:ring-[#284F3E]/20 disabled:opacity-50">
+                {isSubmitting ? 'Submitting…' : 'Submit Leave Request'}
               </button>
             </div>
           </form>
