@@ -82,10 +82,10 @@ const getAuthenticatedUser = async (req, res) => {
       user,
     });
   } catch (error) {
-    console.log(error.message);
+    console.error("Failed to fetch authenticated user:", error);
     return res.status(500).json({
       success: false,
-      error: error.message,
+      message: "Unable to load authenticated user.",
     });
   }
 };
