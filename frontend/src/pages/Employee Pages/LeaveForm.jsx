@@ -13,13 +13,20 @@ const LeaveForm = () => {
   useEffect(() => {
     const fetchAuthenticatedUser = async () => {
       try {
+        const token = localStorage.getItem('token')
         const response = await fetch('http://localhost:3000/api/auth/me', {
-          credentials: 'include',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         })
 
         const data = await response.json()
 
         if (!response.ok) {
+          if (response.status === 401) {
+            localStorage.removeItem('token')
+            localStorage.removeItem('user')
+          }
           navigate('/login', { replace: true })
           return
         }

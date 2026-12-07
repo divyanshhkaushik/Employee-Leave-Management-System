@@ -16,12 +16,20 @@ const EmployeeDashboard = () => {
     const fetchAuthenticatedUser = async () => {
       try {
         const response = await fetch('http://localhost:3000/api/auth/me', {
-          credentials: 'include',
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('token')}`,
+          },
         })
 
         const data = await response.json()
 
         if (!response.ok) {
+          if (response.status === 401) {
+            localStorage.removeItem('token')
+            localStorage.removeItem('user')
+          }
           navigate('/login', { replace: true })
           return
         }
