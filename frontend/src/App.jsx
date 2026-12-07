@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import LandingPage from './pages/LandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import EmployeeDashboard from './pages/Employee Pages/EmployeeDashboard.jsx'
+import EmployeeRequests from './pages/Employee Pages/EmployeeRequests.jsx'
 import LeaveForm from './pages/Employee Pages/LeaveForm.jsx'
 import AdminDashboard from './pages/Admin Pages/AdminDashboard.jsx'
 import AddEmployee from './pages/Admin Pages/AddEmployee.jsx'
@@ -15,6 +16,7 @@ function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/dashboard" element={<EmployeeDashboard />} />
+        <Route path="/employee/requests" element={<EmployeeRequests />} />
         <Route path="/leave-form" element={<LeaveForm />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
         <Route path="/admin/add-employee" element={<AddEmployee />} />

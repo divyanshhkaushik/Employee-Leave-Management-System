@@ -1,5 +1,5 @@
 import React from 'react'
-import Heading from '../components/Heading.jsx'
+import Heading from '../components/HeaderForLanding.jsx'
 import Footer from '../components/Footer.jsx'
 import Cards from '../components/Cards.jsx'
 import landingImg from '../assets/landing-page-img.svg'

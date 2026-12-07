@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Mail, Shield, UserRound } from 'lucide-react'
-import Heading from '../../components/Heading.jsx'
+import Heading from '../../components/HeaderForRest.jsx'
 import Footer from '../../components/Footer.jsx'
 
 const AddEmployee = () => {

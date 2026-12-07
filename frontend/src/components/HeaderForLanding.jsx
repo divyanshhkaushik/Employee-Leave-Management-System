@@ -6,12 +6,6 @@ import logo from '../assets/elms-logo.svg'
 const Heading = () => {
   const navigate = useNavigate()
 
-  const handleLogout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    navigate('/login', { replace: true })
-  }
-
   return (
     <header className="relative flex h-20 w-full items-center justify-between bg-[#FAFAF6] px-5 sm:px-12">
       <img
@@ -33,15 +27,6 @@ const Heading = () => {
           <span className="hidden md:inline">Support &amp; FAQs</span>
           <span className="md:hidden">Support</span>
         </a>
-
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="flex h-11 shrink-0 items-center gap-2 rounded-xl border border-[#284F3E] bg-white px-3 text-sm font-semibold text-[#284F3E] sm:px-4"
-        >
-          <LogOut size={18} />
-          <span className="hidden md:inline">Logout</span>
-        </button>
       </div>
     </header>
   )
