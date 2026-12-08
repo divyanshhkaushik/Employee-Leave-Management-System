@@ -1,7 +1,7 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { UserPlus, Users } from 'lucide-react'
-import Heading from '../../components/Heading.jsx'
+import Heading from '../../components/HeaderForRest.jsx'
 import Footer from '../../components/Footer.jsx'
 import dashboardLogo from '../../assets/dashboard-logo.png'
 

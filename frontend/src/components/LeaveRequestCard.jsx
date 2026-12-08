@@ -1,6 +1,9 @@
 import React from 'react'
+import { useNavigate } from 'react-router-dom'
 
 const LeaveRequestCard = () => {
+  const navigate = useNavigate()
+
   const leaveRequests = [
     {
       title: 'Casual Leave',
@@ -31,9 +34,18 @@ const LeaveRequestCard = () => {
   return (
     <section className="bg-[#FAFAF6] px-5 pb-14 sm:px-12 lg:px-20">
       <div className="mx-auto max-w-7xl">
-        <h2 className="mb-7 text-2xl font-bold text-[#263E32] sm:text-3xl">
-          Your Recent Requests
-        </h2>
+        <div className="mb-7 flex items-center justify-between gap-4">
+          <h2 className="text-2xl font-bold text-[#263E32] sm:text-3xl">
+            Your Recent Requests
+          </h2>
+          <button
+            type="button"
+            onClick={() => navigate('/employee/requests')}
+            className="text-sm font-bold text-[#284F3E] transition hover:text-[#1F4032] hover:underline"
+          >
+            View all
+          </button>
+        </div>
 
         <div className="overflow-hidden rounded-2xl border border-[#DDE5DE] bg-white">
           {leaveRequests.map((request, index) => (
