@@ -15,11 +15,17 @@ const EmployeeDashboard = () => {
   useEffect(() => {
     const fetchAuthenticatedUser = async () => {
       try {
+        const token = localStorage.getItem('token')
+        if (!token) {
+          navigate('/login', { replace: true })
+          return
+        }
+
         const response = await fetch('http://localhost:3000/api/auth/me', {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
+            Authorization: `Bearer ${token}`,
           },
         })
 

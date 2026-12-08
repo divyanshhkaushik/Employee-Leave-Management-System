@@ -3,6 +3,7 @@ const pool = require("../config/db");
 
 const authRoutes = require("./authRoutes");
 const adminRoutes = require("./adminRoutes");
+const leaveRoutes = require("./leaveRoutes");
 
 const router = express.Router();
 
@@ -18,5 +19,6 @@ router.get("/", async (req, res) => {
 
 router.use("/api/auth", authRoutes);
 router.use("/api/admin", adminRoutes);
+router.use("/api/leave-requests", leaveRoutes);
 
 module.exports = router;
