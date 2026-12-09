@@ -5,36 +5,7 @@ import LeaveImg from '../../assets/LeaveRequestsImg.png'
 import Heading from '../../components/HeaderForRest.jsx'
 import Footer from '../../components/Footer.jsx'
 import WorkspaceLayout from '../../components/WorkspaceLayout.jsx'
-
-const requests = [
-  {
-    id: 'LR-1048',
-    type: 'Casual Leave',
-    startDate: '13 Dec 2026',
-    endDate: '15 Dec 2026',
-    days: 3,
-    status: 'Pending',
-    submitted: '8 Dec 2026',
-  },
-  {
-    id: 'LR-1031',
-    type: 'Sick Leave',
-    startDate: '25 Nov 2026',
-    endDate: '25 Nov 2026',
-    days: 1,
-    status: 'Approved',
-    submitted: '21 Nov 2026',
-  },
-  {
-    id: 'LR-0986',
-    type: 'Earned Leave',
-    startDate: '1 Oct 2026',
-    endDate: '5 Oct 2026',
-    days: 5,
-    status: 'Rejected',
-    submitted: '29 Sep 2026',
-  },
-]
+import useEmployeeRequests from '../../components/useEmployeeRequests.jsx'
 
 const statusStyles = {
   Pending: 'bg-[#FFF4DB] text-[#8A6214]',
@@ -46,6 +17,7 @@ const EmployeeRequests = () => {
   const navigate = useNavigate()
   const [activeFilter, setActiveFilter] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
+  const { requests, loading, error } = useEmployeeRequests()
 
   const filteredRequests = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -58,7 +30,7 @@ const EmployeeRequests = () => {
 
       return matchesStatus && matchesSearch
     })
-  }, [activeFilter, searchQuery])
+  }, [activeFilter, searchQuery, requests])
 
   const counts = {
     All: requests.length,
@@ -152,7 +124,15 @@ const EmployeeRequests = () => {
               </div>
 
               <div className="overflow-hidden rounded-2xl border border-[#DDE5DE] bg-white">
-                {filteredRequests.length > 0 ? filteredRequests.map((request, index) => (
+                {loading ? (
+                  <div className="px-6 py-14 text-center text-sm text-[#718078]">
+                    Loading leave requests...
+                  </div>
+                ) : error ? (
+                  <div className="px-6 py-14 text-center">
+                    <p className="font-bold text-red-700">{error}</p>
+                  </div>
+                ) : filteredRequests.length > 0 ? filteredRequests.map((request, index) => (
                   <article
                     key={request.id}
                     className={`grid gap-5 px-5 py-5 sm:px-7 md:grid-cols-[1.4fr_1fr_0.7fr_auto] md:items-center ${
@@ -177,7 +157,7 @@ const EmployeeRequests = () => {
                       {request.days} {request.days === 1 ? 'day' : 'days'}
                     </p>
 
-                    <span className={`justify-self-start rounded-full px-3 py-1.5 text-xs font-bold md:justify-self-end ${statusStyles[request.status]}`}>
+                    <span className={`justify-self-start rounded-full px-3 py-1.5 text-xs font-bold md:justify-self-end ${statusStyles[request.status] || 'bg-[#EDF1EE] text-[#52665B]'}`}>
                       {request.status}
                     </span>
                   </article>

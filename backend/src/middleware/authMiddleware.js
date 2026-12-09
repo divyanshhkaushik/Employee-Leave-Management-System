@@ -10,21 +10,7 @@ const authenticateToken = (req, res, next) => {
     });
   }
 
-  const parts = authorization.trim().split(/\s+/);
-  const token = parts[1];
-
-  if (
-    parts.length !== 2 ||
-    parts[0].toLowerCase() !== "bearer" ||
-    !token ||
-    token === "null" ||
-    token === "undefined"
-  ) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid Authorization header format.",
-    });
-  }
+  const token = authorization.trim().split(/\s+/)[1];
 
   if (!process.env.JWT_SECRET) {
     console.error("JWT_SECRET is not present.");
@@ -34,7 +20,7 @@ const authenticateToken = (req, res, next) => {
     });
   }
 
-  try {
+   try {
     req.user = jwt.verify(token, process.env.JWT_SECRET);
     return next();
   } catch (error) {
@@ -47,9 +33,10 @@ const authenticateToken = (req, res, next) => {
 
     return res.status(401).json({
       success: false,
-      message: "Authentication token is invalid.",
+      message: error.message,
     });
   }
 };
 
 module.exports = authenticateToken;
+

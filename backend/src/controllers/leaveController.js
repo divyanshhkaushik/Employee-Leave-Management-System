@@ -6,11 +6,7 @@ const getLeaveTypes = async (req, res) => {
     const leaveTypes = await leaveService.getLeaveTypes();
     return res.json({ leaveTypes });
   }catch (error) {
-    console.error("Failed to fetch leave:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Unable to load leave types.",
-    });
+    next(error);
   }
 };
 
@@ -38,11 +34,47 @@ const createLeaveRequest = async (req, res) => {
     return res.status(201).json({ request: result.request });
   } catch (error) {
     console.error("Failed to fetch:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Unable to submit your leave request.",
+    next(error);
+  }
+};
+
+const getEmployeeLeaveRequests = async (req, res) => {
+  try {
+    const requests = await leaveService.getEmployeeLeaveRequests(req.user.id);
+
+    return res.status(200).json({
+      success: true,
+      requests,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const validateLeaveRequestDates = (startDate, endDate, dayDetails, dayCount, context) => {
+  const startingDate = new Date(`${startDate}T00:00:00Z`);
+  const endingDate = new Date(`${endDate}T00:00:00Z`);
+  const selectedDates = new Set(dayDetails.map((day) => day.date));
+
+  for (
+    let date = new Date(startingDate);
+    date <= endingDate;
+    date.setUTCDate(date.getUTCDate() + 1)
+  ) {
+    const weekday = date.getUTCDay();
+
+    if (weekday !== 0 && weekday !== 6) {
+      selectedDates.delete(date.toISOString().slice(0, 10));
+    }
+  }
+
+  if (selectedDates.size !== 0 || dayCount !== dayDetails.length) {
+    context.addIssue({
+      code: "custom",
+      path: ["dayDetails"],
+      message: "Select leave for each weekday in the date range exactly once.",
     });
   }
 };
 
-module.exports = { getLeaveTypes, createLeaveRequest };
+module.exports = { getLeaveTypes, createLeaveRequest, getEmployeeLeaveRequests, validateLeaveRequestDates };
