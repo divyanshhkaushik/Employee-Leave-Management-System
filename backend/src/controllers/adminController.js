@@ -1,7 +1,7 @@
 const employeeService = require("../services/employeeServices");
 const addEmployeeSchema = require("../schema/addEmployeeSchema");
 
-const addEmployee = async (req, res) => {
+const addEmployee = async (req, res, next) => {
   const validation = addEmployeeSchema.safeParse(req.body);
 
   if (!validation.success) {
@@ -39,7 +39,7 @@ const addEmployee = async (req, res) => {
   }
 };
 
-const getEmployees = async (req, res) => {
+const getEmployees = async (req, res, next) => {
   try {
     const employees = await employeeService.getEmployees();
 
@@ -52,7 +52,7 @@ const getEmployees = async (req, res) => {
   }
 };
 
-const updateEmployeeStatus = async (req, res) => {
+const updateEmployeeStatus = async (req, res, next) => {
   const { id } = req.params;
   const { isActive } = req.body || {};
 

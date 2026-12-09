@@ -24,7 +24,7 @@ const authenticateToken = (req, res, next) => {
     req.user = jwt.verify(token, process.env.JWT_SECRET);
     return next();
   } catch (error) {
-    if (error.name === "TokenExpiredError") {
+    if (error.name === "TokenExpiredError") { //only 30 mins allotted 
       return res.status(401).json({
         success: false,
         message: "Auth token has expired.",
