@@ -2,7 +2,7 @@ const jwt = require("jsonwebtoken");
 const authService = require("../services/authServices");
 const loginSchema = require("../schema/loginSchema");
 
-const login = async (req, res) => {
+const login = async (req, res, next) => {
   const validation = loginSchema.safeParse(req.body);
 
   if (!validation.success) {
@@ -33,11 +33,7 @@ const login = async (req, res) => {
     }
 
     if (!process.env.JWT_SECRET) {
-      console.error("JWT_SECRET is not configured.");
-      return res.status(500).json({
-        success: false,
-        message: "Server authentication is not configured.",
-      });
+      throw new Error("JWT_SECRET is not configured.");
     }
 
     const token = jwt.sign(
@@ -55,18 +51,11 @@ const login = async (req, res) => {
       user,
     });
   } catch (error) {
-    console.error("Login failed:", error);
-    console.log("Error name:", error.name);
-    console.log("Error message:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Unable to sign in. Please try again.",
-    });
+    next(error);
   }
 };
 
-const getAuthenticatedUser = async (req, res) => {
+const getAuthenticatedUser = async (req, res, next) => {
   try {
     const user = await authService.getUserById(req.user.id);
 
@@ -82,11 +71,7 @@ const getAuthenticatedUser = async (req, res) => {
       user,
     });
   } catch (error) {
-    console.error("Failed to fetch authenticated user:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Unable to load authenticated user.",
-    });
+    next(error);
   }
 };
 
