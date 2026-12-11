@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { getUserSession } from '../utils/userSession.js'
+import { getMyLeaveRequests } from '../services/leaveServices.js'
 
 export const formatLeaveDate = (value) => {
   if (!value) return '—'
 
   const date = new Date(`${String(value).slice(0, 10)}T00:00:00`)
+
+  if (Number.isNaN(date.getTime())) return '—'
+
   return date.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -13,7 +18,7 @@ export const formatLeaveDate = (value) => {
 }
 
 export const formatLeaveStatus = (status) => {
-  const normalized = String(status || 'pending').toLowerCase()
+  const normalized = String(status || 'pending').trim().toLowerCase() //to handle null values
   return normalized.charAt(0).toUpperCase() + normalized.slice(1)
 }
 
@@ -24,7 +29,7 @@ export const useEmployeeRequests = () => {
   const [error, setError] = useState('')
 
   const fetchRequests = useCallback(async () => {
-    const token = localStorage.getItem('token')
+    const { token } = getUserSession()
 
     if (!token) {
       setLoading(false)
@@ -36,38 +41,16 @@ export const useEmployeeRequests = () => {
       setLoading(true)
       setError('')
 
-      const response = await fetch(
-        'http://localhost:3000/api/leave-requests/my-requests',
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
-
-      const data = await response.json()
-
-      if (response.status === 401) {
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-        navigate('/login', { replace: true })
-        return
-      }
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Unable to load leave requests.')
-      }
-
+      const fetchedRequests = await getMyLeaveRequests(token)
       setRequests(
-        (data.requests || []).map((request) => ({
-          id: `LR-${String(request.id).padStart(4, '0')}`,
-          numericId: request.id,
-          type: request.leave_name,
+        fetchedRequests.map((request) => ({
+          id: String(request.id ?? ''),
+          type: request.leave_name || 'Leave',
+          submitted: formatLeaveDate(request.created_at),
           startDate: formatLeaveDate(request.start_date),
           endDate: formatLeaveDate(request.end_date),
-          days: Number(request.total_days),
+          days: Number(request.total_days ?? 0),
           status: formatLeaveStatus(request.status),
-          submitted: formatLeaveDate(request.created_at),
         }))
       )
     } catch (fetchError) {

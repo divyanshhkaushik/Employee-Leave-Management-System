@@ -3,6 +3,8 @@ import {useNavigate} from 'react-router-dom'
 import { Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
 import Footer from '../components/Footer.jsx'
 import logo from '../assets/elms-logo.svg'
+import { loginUser } from '../services/authServices.js'
+import { saveUserSession } from '../utils/userSession.js'
 
 //checked till here
 const LoginPage = () => {
@@ -27,49 +29,18 @@ const LoginPage = () => {
     setLoading(true)
 
     try {
-      const response = await fetch('http://localhost:3000/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: email.trim(),
-          password,
-        }),
-      })
+      const data = await loginUser(email, password);
 
-    const data = await response.json()
+      saveUserSession(data.token, data.user)
 
-    if (!response.ok) {
-      console.log('Status:', response.status)
-      console.log('Status text:', response.statusText)
-      console.log('Backend message:', data.message)
-      console.log('Full response:', {
-        status: response.status,
-        statusText: response.statusText,
-        data,
-      })
-
-      setError(data.message || 'Login failed.')
-      return
-    }   ///////Changed till here
-
-      // Save the token and user data to localStorage
-      localStorage.setItem('token', data.token)
-      localStorage.setItem('user', JSON.stringify(data.user))
-
+      //temporary for now, will be changed later
       if (data.user.role === 'admin') {  //checks for db table
         navigate('/admin/dashboard', { replace: true, state: { user: data.user } })
       } else {
         navigate('/dashboard', { replace: true, state: { user: data.user } })
       }
     } catch (error) {
-      console.error('Login network error:', error)
-      console.log('Error name:', error.name)
-      console.log('Error message:', error.message)
-      console.dir(error, { depth: null })
-
-      setError('Unable to connect to the server. Please try again later.')
+      setError(error.message || 'Unable to connect to the server. Please try again later.')
     } finally {
       setLoading(false)
     }
