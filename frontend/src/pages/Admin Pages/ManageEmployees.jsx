@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, RefreshCw, Search } from 'lucide-react'
 import Heading from '../../components/HeaderForRest.jsx'
 import Footer from '../../components/Footer.jsx'
+import { getEmployees, updateEmployeeStatus } from '../../services/adminServices.js'
+import { getUserSession } from '../../utils/userSession.js'
 
 const ManageEmployees = () => {
   const navigate = useNavigate()
@@ -16,23 +18,10 @@ const ManageEmployees = () => {
     setError('')
 
     try {
-      const response = await fetch('http://localhost:3000/api/admin/employees', {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-      })
-      const data = await response.json()
+      const { token } = getUserSession();
+      const employees = await getEmployees(token);
 
-      if (!response.ok) {
-        if (response.status === 401) {
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          navigate('/login', { replace: true })
-        }
-        throw new Error(data.message || 'Unable to load employees.')
-      }
-
-      setEmployees(data.employees || [])
+      setEmployees(employees)
     } catch (fetchError) {
       setError(fetchError.message)
     } finally {
@@ -54,27 +43,8 @@ const ManageEmployees = () => {
     )
 
     try {
-      const response = await fetch(
-        `http://localhost:3000/api/admin/employees/${employee.id}/status`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
-          },
-          body: JSON.stringify({ isActive: nextStatus }),
-        }
-      )
-      const data = await response.json()
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          navigate('/login', { replace: true })
-        }
-        throw new Error(data.message || 'Unable to update employee status.')
-      }
+      const { token } = getUserSession();
+      const data = await updateEmployeeStatus( employee.id, nextStatus, token);
 
       setEmployees((current) =>
         current.map((item) =>

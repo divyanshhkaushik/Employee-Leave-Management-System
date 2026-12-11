@@ -5,8 +5,10 @@ import Heading from '../../components/HeaderForRest.jsx'
 import Footer from '../../components/Footer.jsx'
 import SuccessPopup from '../../components/SuccessPopup.jsx'
 import WorkspaceLayout from '../../components/WorkspaceLayout.jsx'
+import { submitLeaveRequest, getLeaveTypes } from '../../services/leaveServices.js'
+import { getCurrentUser } from '../../services/authServices.js'
+import { getUserSession, clearUserSession } from '../../utils/userSession.js'
 
-const leaveRequestsUrl = 'http://localhost:3000/api/leave-requests'
 
 const LeaveForm = () => {
   const navigate = useNavigate()
@@ -23,43 +25,25 @@ const LeaveForm = () => {
   useEffect(() => {
     const fetchAuthenticatedUser = async () => {
       try {
-        const token = localStorage.getItem('token')
+        const { token } = getUserSession();
         if (!token) {
+          clearUserSession();
           navigate('/login', { replace: true })
           return
         }
 
-        const response = await fetch('http://localhost:3000/api/auth/me', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
+        const user = await getCurrentUser(token);
 
-        const data = await response.json()
-
-        if (!response.ok) {
-            console.log('Status:', response.status)
-            console.log('Status text:', response.statusText)
-            console.log('Backend message:', data.message)
-            console.log('Full response:', {
-              status: response.status,
-              statusText: response.statusText,
-              data,
-            })
-          
-          navigate('/login', { replace: true })
-          return
-        }
-
-        setEmployeeName(data.user.employee_name || '')
-        setEmployeeId(data.user.employee_id || '')
-        setApproverName(data.user.approver_name || '')
-        setApproverRole(data.user.approver_role || '')
+        setEmployeeName(user.employee_name || '')
+        setEmployeeId(user.employee_id || '')
+        setApproverName(user.approver_name || '')
+        setApproverRole(user.approver_role || '')
       } catch (error) {
-        console.error('Failed to fetch authenticated employee:', error)
-        console.log('Error name:', error.name)
-        console.log('Error message:', error.message)
-        console.log('Full error:', error)
+        console.error('Failed to fetch authenticated employee:', {
+          name: error.name,
+          message: error.message,
+          error,
+        });
         navigate('/login', { replace: true })
       }
     }
@@ -67,20 +51,18 @@ const LeaveForm = () => {
     fetchAuthenticatedUser()
 
     const loadLeaveTypes = async () => {
-      const token = localStorage.getItem('token')
-      if (!token) return
+      const { token } = getUserSession();
+      if (!token) {
+          clearUserSession();
+          navigate('/login', { replace: true })
+          return
+        }
 
       try {
-        const response = await fetch(`${leaveRequestsUrl}/types`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (!response.ok) throw new Error('Unable to load leave types.')
-
-        const data = await response.json()
-        setLeaveTypes(data.leaveTypes)
-        if (!data.leaveTypes.length) setLeaveTypesError('No leave types are currently available.')
-      } catch {
-        setLeaveTypesError('Unable to load leave types. Refresh the page to try again.')
+        const leaveTypes = await getLeaveTypes(token);
+        setLeaveTypes(leaveTypes)
+      } catch(error) {
+        setLeaveTypesError(error.message ||'Unable to load leave types.')
       } finally {
         setLoadingLeaveTypes(false)
       }
@@ -156,56 +138,34 @@ const LeaveForm = () => {
       return
     }
 
-    const token = localStorage.getItem('token')
+    const { token } = getUserSession();
     if (!token) {
-      navigate('/login', { replace: true })
-      return
-    }
+          clearUserSession();
+          navigate('/login', { replace: true })
+          return
+        }
 
     setFormError('')
     setIsSubmitting(true)
     try {
-      const response = await fetch(leaveRequestsUrl, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          leaveTypeId: Number(leaveType),
-          startDate,
-          endDate,
-          dayDetails: leaveDays.map((date) => ({ date, type: dayLeaveTypes[date] || 'full' })),
-          comment,
-        }),
-      })
-
-      if (response.status === 401) {
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-        navigate('/login', { replace: true })
-        return
-      }
-
-      if (response.status !== 201) {
-        const data = await response.json().catch(() => null)
-        setFormError(data?.message || 'Unable to submit your leave request. Please try again.')
-        return
-      }
+      await submitLeaveRequest(
+        token,
+        leaveType,
+        startDate,
+        endDate,
+        leaveDays,
+        dayLeaveTypes,
+        comment
+      )
 
       setSubmitted(true)
       setSuccessModalOpen(true)
     } catch (error) {
-      console.log('Leave submission error:', error)
-      console.error('Error object:', error)
-      console.log('Error name:', error.name)
-      console.log('Error message:', error.message)
-
-      setFormError('Unable to reach the server. Please try again.')
+      setFormError(error.message || 'Unable to submit your leave request. Please try again.')
     } finally {
-      setIsSubmitting(false)
-    }
-  }
+      setIsSubmitting(false);
+      }
+ }
 
   const inputClass = 'h-12 w-full rounded-xl border border-[#D9E1DC] bg-[#FBFCFA] px-4 text-sm text-[#263E32] outline-none transition placeholder:text-[#9DA9A2] focus:border-[#284F3E] focus:ring-4 focus:ring-[#284F3E]/10'
 

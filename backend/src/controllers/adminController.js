@@ -1,7 +1,7 @@
 const employeeService = require("../services/employeeServices");
 const addEmployeeSchema = require("../schema/addEmployeeSchema");
 
-const addEmployee = async (req, res) => {
+const addEmployee = async (req, res, next) => {
   const validation = addEmployeeSchema.safeParse(req.body);
 
   if (!validation.success) {
@@ -35,23 +35,11 @@ const addEmployee = async (req, res) => {
       employee,
     });
   } catch (error) {
-    console.error("Failed to add employee:", error);
-
-    if (error.code === "23505") {
-      return res.status(409).json({
-        success: false,
-        message: "An employee with this ID or email already exists.",
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Server error.",
-    });
+    next(error);
   }
 };
 
-const getEmployees = async (req, res) => {
+const getEmployees = async (req, res, next) => {
   try {
     const employees = await employeeService.getEmployees();
 
@@ -60,15 +48,11 @@ const getEmployees = async (req, res) => {
       employees,
     });
   } catch (error) {
-    console.error("Failed to fetch employees:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Server error.",
-    });
+    next(error);
   }
 };
 
-const updateEmployeeStatus = async (req, res) => {
+const updateEmployeeStatus = async (req, res, next) => {
   const { id } = req.params;
   const { isActive } = req.body || {};
 
@@ -94,11 +78,7 @@ const updateEmployeeStatus = async (req, res) => {
       employee,
     });
   } catch (error) {
-    console.error("Failed to update employee status:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Server error.",
-    });
+    next(error);
   }
 };
 

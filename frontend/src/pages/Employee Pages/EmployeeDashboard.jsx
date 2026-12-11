@@ -8,6 +8,8 @@ import LeaveRequestCard from '../../components/LeaveRequestCard.jsx'
 import LeaveCalendar from '../../components/LeaveCalender.jsx'
 import HolidayCard from '../../components/HolidayCard.jsx'
 import WorkspaceLayout from '../../components/WorkspaceLayout.jsx'
+import { getUserSession, clearUserSession } from '../../utils/userSession.js'
+import { getCurrentUser } from '../../services/authServices.js'
 
 const EmployeeDashboard = () => {
   const navigate = useNavigate()
@@ -16,32 +18,15 @@ const EmployeeDashboard = () => {
   useEffect(() => {
     const fetchAuthenticatedUser = async () => {
       try {
-        const token = localStorage.getItem('token')
+        const { token } = getUserSession()
         if (!token) {
+          clearUserSession()
           navigate('/login', { replace: true })
           return
         }
 
-        const response = await fetch('http://localhost:3000/api/auth/me', {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-        })
-
-        const data = await response.json()
-
-        if (!response.ok) {
-          if (response.status === 401) {
-            localStorage.removeItem('token')
-            localStorage.removeItem('user')
-          }
-          navigate('/login', { replace: true })
-          return
-        }
-
-        setEmployeeName(data.user.employee_name || 'Employee')
+        const user = await getCurrentUser(token);
+        setEmployeeName(user.employee_name || 'Employee')
       } catch (error) {
         console.error('Failed to fetch authenticated employee:', error)
         navigate('/login', { replace: true })

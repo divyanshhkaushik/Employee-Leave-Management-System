@@ -1,19 +1,15 @@
 import { LogOut } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { apiFetch } from '../services/apiClient.js'
-import { clearAuth } from '../services/authService.js'
+import { clearUserSession } from '../utils/userSession.js'
 
 const LogoutButton = () => {
   const navigate = useNavigate()
 
-  const handleLogout = async () => {
-    try {
-      await apiFetch('/api/auth/logout', { method: 'POST' })
-    } finally {
-      clearAuth()
+  const handleLogout = () => {
+      clearUserSession()
       navigate('/login', { replace: true })
     }
-  }
 
   return (
     <button
