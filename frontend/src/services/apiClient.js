@@ -1,5 +1,5 @@
 import { ApiError } from './ApiError.js'
-import { clearUserSession } from '../utils/userSession.js'
+import { handleApiError } from './errorHandler.js'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -21,16 +21,20 @@ export const apiClient = async (url, options = {}) => {
   }
 
   if (!response.ok) {
-    if (response.status === 401) {
-      clearUserSession()
-      window.location.replace('/login')
-    }
-
-    throw new ApiError(
+    if (import.meta.env.DEV) {
+    console.error("API response error:", {
+      status: response.status,
+      statusText: response.statusText,
+      data,
+    });
+  }
+    const error = new ApiError(
       response.status,
       data?.code || data?.errorCode || 'UNKNOWN_ERROR',
       data?.message || 'An unexpected error occurred.'
     )
+
+    handleApiError(error);
   }
 
   return data
