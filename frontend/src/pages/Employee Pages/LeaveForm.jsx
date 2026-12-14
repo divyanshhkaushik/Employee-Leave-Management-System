@@ -189,6 +189,14 @@ const LeaveForm = () => {
 
       if (response.status !== 201) {
         const data = await response.json().catch(() => null)
+        console.log('Status:', response.status);
+        console.log('Status text:', response.statusText);
+        console.log('Backend message:', data?.message);
+        console.log('Full response:', {
+          status: response.status,
+          statusText: response.statusText,
+          data,
+        });
         setFormError(data?.message || 'Unable to submit your leave request. Please try again.')
         return
       }

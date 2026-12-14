@@ -38,4 +38,25 @@ const createLeaveRequest = async (userId, request) => {
   return result.rows[0];
 };
 
-module.exports = { getLeaveTypes, createLeaveRequest };
+const getEmployeeLeaveRequests = async (userId) => {
+  const result = await pool.query(
+    `SELECT
+       lr.id,
+       lr.start_date,
+       lr.end_date,
+       lr.total_days,
+       lr.status,
+       lr.created_at,
+       lt.leave_name
+     FROM public.leave_requests lr
+     JOIN public.leave_types lt ON lt.id = lr.leave_type_id
+     JOIN public.users u ON u.employee_id = lr.employee_id
+     WHERE u.id = $1
+     ORDER BY lr.created_at DESC`,
+    [userId]
+  );
+
+  return result.rows;
+};
+
+module.exports = { getLeaveTypes, createLeaveRequest, getEmployeeLeaveRequests };

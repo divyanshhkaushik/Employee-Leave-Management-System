@@ -1,5 +1,5 @@
 require("dotenv").config();
-
+const errorHandler = require("./middleware/errorHandler");
 const cors = require("cors");
 const express = require("express");
 const routes = require("./routes/routes");
@@ -15,6 +15,7 @@ app.use(
 app.use(express.json());
 
 app.use(routes);
+app.use(errorHandler);
 
 app.use((req, res) => {
   res.status(404).json({ message: "Route not found." });

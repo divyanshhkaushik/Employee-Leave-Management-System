@@ -69,6 +69,14 @@ const AddEmployee = () => {
       const data = await response.json()
 
       if (!response.ok) {
+        console.log('Status:', response.status)
+        console.log('Status text:', response.statusText)
+        console.log('Backend message:', data.message)
+        console.log('Full response:', {
+          status: response.status,
+          statusText: response.statusText,
+          data,
+        })
         if (response.status === 401) {
           localStorage.removeItem('token')
           localStorage.removeItem('user')

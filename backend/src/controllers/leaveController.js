@@ -1,48 +1,66 @@
 const leaveService = require("../services/leaveServices");
 const leaveRequestSchema = require("../schema/leaveRequestSchema");
 
-const getLeaveTypes = async (req, res) => {
+const getLeaveTypes = async (req, res,next) => {
   try {
     const leaveTypes = await leaveService.getLeaveTypes();
     return res.json({ leaveTypes });
   }catch (error) {
-    console.error("Failed to fetch leave:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Unable to load leave types.",
-    });
+    next(error);
   }
 };
 
-const createLeaveRequest = async (req, res) => {
+const createLeaveRequest = async (req, res, next) => {
   const validation = leaveRequestSchema.safeParse(req.body);
   if (!validation.success) {
-    return res.status(400).json({ message: validation.error.issues[0].message });
+    return res.status(400).json({
+      success: false,
+       message: validation.error.issues[0].message
+     });
   }
 
   try {
     const result = await leaveService.createLeaveRequest(req.user.id, validation.data);
     if (!result.active_employee) {
-      return res.status(401).json({ message: "Authentication is no longer valid." });
+      return res.status(401).json({
+        success: false,
+         message: "Authentication is no longer valid." 
+      });
     }
     if (!result.has_manager) {
-      return res.status(409).json({ message: "Ask your administrator to assign you an approver before applying for leave." });
+      return res.status(409).json({
+        success: false,
+        message: "Ask your administrator to assign you an approver before applying for leave."
+     });
     }
     if (!result.active_leave_type) {
-      return res.status(400).json({ message: "Select an available leave type." });
+      return res.status(400).json({
+        success: false,
+        message: "Select an available leave type." });
     }
     if (!result.request) {
-      return res.status(400).json({ message: "This leave type only allows full days." });
+      return res.status(400).json({
+        success: false,
+        message: "This leave type only allows full days." });
     }
 
     return res.status(201).json({ request: result.request });
   } catch (error) {
-    console.error("Failed to fetch:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Unable to submit your leave request.",
-    });
+    next(error);
   }
 };
 
-module.exports = { getLeaveTypes, createLeaveRequest };
+const getEmployeeLeaveRequests = async (req, res, next) => {
+  try {
+    const requests = await leaveService.getEmployeeLeaveRequests(req.user.id);
+
+    return res.status(200).json({
+      success: true,
+      requests,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { getLeaveTypes, createLeaveRequest, getEmployeeLeaveRequests };
