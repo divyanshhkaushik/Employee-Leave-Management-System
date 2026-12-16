@@ -3,20 +3,21 @@ const addEmployeeSchema = require("../schema/addEmployeeSchema");
 const validateRequest = require("../middleware/validationsss");
 
 const addEmployee = async (req, res, next) => {
-  const validatedData = validateRequest(
-  employeeSchema,
-  req.body,
-  "Invalid employee data."
-);
+  try {
+
+    const validatedData = validateRequest(
+      addEmployeeSchema,
+      req.body,
+      "Invalid employee data."
+    );
 
   const {
     employeeName, employeeId, email, password,
     role,
     managerId,
     isActive,
-  } = validation.data;
+  } = validatedData;
 
-  try {
     const employee = await employeeService.addEmployee(
       employeeName,
       employeeId,
@@ -50,7 +51,7 @@ const getEmployees = async (req, res, next) => {
 };
 
 const updateEmployeeStatus = async (req, res, next) => {
-  const { id } = req.params;
+  const { employeeId } = req.params;
   const { isActive } = req.body || {};
 
   if (typeof isActive !== "boolean") {
@@ -61,7 +62,7 @@ const updateEmployeeStatus = async (req, res, next) => {
   }
 
   try {
-    const employee = await employeeService.updateEmployeeStatus(id, isActive);
+    const employee = await employeeService.updateEmployeeStatus(employeeId, isActive);
 
     if (!employee) {
       return res.status(404).json({

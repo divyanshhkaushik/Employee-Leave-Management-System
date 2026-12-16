@@ -8,6 +8,7 @@ import AdminDashboard from './pages/Admin Pages/AdminDashboard.jsx'
 import AddEmployee from './pages/Admin Pages/AddEmployee.jsx'
 import ManageEmployees from './pages/Admin Pages/ManageEmployees.jsx'
 import ManagerDashboard from './pages/Manager Pages/ManagerDashboard.jsx'
+import ManagerLeaveRequests from './pages/Manager Pages/LeaveRequests.jsx'
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
         <Route path="/admin/add-employee" element={<AddEmployee />} />
         <Route path="/admin/manage-employees" element={<ManageEmployees />} />
         <Route path="/manager/dashboard" element={<ManagerDashboard />} />
+        <Route path="/manager/requests" element={<ManagerLeaveRequests />} />
       </Routes>
     </BrowserRouter>
   )
