@@ -1,31 +1,24 @@
 const employeeService = require("../services/employeeServices");
-const addEmployeeSchema = require("../schema/addEmployeeSchema");
+const {addEmployeeSchema, updateEmployeeStatusSchema} = require("../schema/EmployeeSchema");
 const validateRequest = require("../middleware/validationsss");
+const { NotFoundError } = require("../middleware/httpErrors");
 
 const addEmployee = async (req, res, next) => {
-  const validatedData = validateRequest(
-  employeeSchema,
-  req.body,
-  "Invalid employee data."
-);
+  try {
+
+    const validatedData = validateRequest(
+      addEmployeeSchema,
+      req.body,
+      "Invalid employee data."
+    );
 
   const {
-    employeeName, employeeId, email, password,
-    role,
-    managerId,
-    isActive,
-  } = validation.data;
+    employeeName, employeeId, email,
+     password,role, managerId,isActive,} = validatedData;
 
-  try {
     const employee = await employeeService.addEmployee(
-      employeeName,
-      employeeId,
-      email,
-      password,
-      role,
-      managerId,
-      isActive
-    );
+      employeeName, employeeId,email,password,
+      role, managerId,isActive);
 
     return res.status(201).json({
       success: true,
@@ -50,24 +43,21 @@ const getEmployees = async (req, res, next) => {
 };
 
 const updateEmployeeStatus = async (req, res, next) => {
-  const { id } = req.params;
-  const { isActive } = req.body || {};
-
-  if (typeof isActive !== "boolean") {
-    return res.status(400).json({
-      success: false,
-      message: "isActive must be true or false.",
-    });
-  }
+  const { employeeId } = req.params;
 
   try {
-    const employee = await employeeService.updateEmployeeStatus(id, isActive);
+    const validatedData = validateRequest(
+    updateEmployeeStatusSchema,
+     req.body,
+      "Invalid Employee Status."
+    );
+
+    const {isActive} = validatedData;
+
+    const employee = await employeeService.updateEmployeeStatus(employeeId, isActive);
 
     if (!employee) {
-      return res.status(404).json({
-        success: false,
-        message: "Employee not found.",
-      });
+      throw new NotFoundError("Employee Not Found.");
     }
 
     return res.status(200).json({

@@ -10,4 +10,8 @@ const addEmployeeSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-module.exports = addEmployeeSchema;
+const updateEmployeeStatusSchema = z.object({
+  isActive: z.boolean()
+});
+
+module.exports = { addEmployeeSchema, updateEmployeeStatusSchema };

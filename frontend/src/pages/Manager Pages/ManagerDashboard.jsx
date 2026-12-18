@@ -42,7 +42,7 @@ const ManagerDashboard = () => {
           <section className="mx-auto grid w-full max-w-7xl gap-5 px-2 pt-8 sm:grid-cols-2 lg:px-8">
             <button
               type="button"
-              onClick={() => navigate('/manager/dashboard')}
+              onClick={() => navigate('/manager/requests')}
               className="flex min-h-36 cursor-pointer items-center gap-5 rounded-2xl border border-[#E1E8E3] bg-white p-6 text-left shadow-[0_12px_35px_rgba(38,62,50,0.08)] transition hover:border-[#284F3E]"
             >
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#284F3E] text-white">

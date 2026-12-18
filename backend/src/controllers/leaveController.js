@@ -1,5 +1,6 @@
 const leaveService = require("../services/leaveServices");
 const leaveRequestSchema = require("../schema/leaveRequestSchema");
+const validateRequest = require("../middleware/validationsss");
 
 const getLeaveTypes = async (req, res,next) => {
   try {
@@ -11,17 +12,15 @@ const getLeaveTypes = async (req, res,next) => {
 };
 
 const createLeaveRequest = async (req, res, next) => {
-  const validation = leaveRequestSchema.safeParse(req.body);
-  if (!validation.success) {
-    throw new AppError(
-    400,
-    "VALIDATION_ERROR",
-    validation.error.issues[0].message
-  );
-  }
+    
 
   try {
-    const result = await leaveService.createLeaveRequest(req.user.id, validation.data);
+    const validatedData = validateRequest(
+    leaveRequestSchema,
+    req.body
+    );
+    
+    const result = await leaveService.createLeaveRequest(req.user.id, validatedData);
     if (!result.active_employee) {
       return res.status(401).json({
         success: false,
@@ -64,4 +63,19 @@ const getEmployeeLeaveRequests = async (req, res, next) => {
   }
 };
 
-module.exports = { getLeaveTypes, createLeaveRequest, getEmployeeLeaveRequests };
+const getManagerLeaveRequests = async (req, res, next) => {
+  try {
+    const requests = await leaveService.getManagerLeaveRequests(
+      req.user.employeeId
+    );
+
+    return res.status(200).json({
+      success: true,
+      requests,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { getLeaveTypes, createLeaveRequest, getEmployeeLeaveRequests, getManagerLeaveRequests };

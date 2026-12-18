@@ -44,7 +44,7 @@ const ManageEmployees = () => {
 
     try {
       const { token } = getUserSession();
-      const data = await updateEmployeeStatus( employee.id, nextStatus, token);
+      const data = await updateEmployeeStatus(employee.employee_id, nextStatus, token);
 
       setEmployees((current) =>
         current.map((item) =>
