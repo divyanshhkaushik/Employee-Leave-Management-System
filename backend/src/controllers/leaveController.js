@@ -13,10 +13,11 @@ const getLeaveTypes = async (req, res,next) => {
 const createLeaveRequest = async (req, res, next) => {
   const validation = leaveRequestSchema.safeParse(req.body);
   if (!validation.success) {
-    return res.status(400).json({
-      success: false,
-       message: validation.error.issues[0].message
-     });
+    throw new AppError(
+    400,
+    "VALIDATION_ERROR",
+    validation.error.issues[0].message
+  );
   }
 
   try {

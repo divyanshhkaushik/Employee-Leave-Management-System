@@ -25,8 +25,8 @@ const EmployeeRequests = () => {
     return requests.filter((request) => {
       const matchesStatus = activeFilter === 'All' || request.status === activeFilter
       const matchesSearch = !query ||
-        request.type.toLowerCase().includes(query) ||
-        request.id.toLowerCase().includes(query)
+        String(request.type || '').toLowerCase().includes(query) ||
+        String(request.id || '').toLowerCase().includes(query)
 
       return matchesStatus && matchesSearch
     })

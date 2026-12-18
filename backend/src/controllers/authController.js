@@ -1,20 +1,17 @@
 const jwt = require("jsonwebtoken");
 const authService = require("../services/authServices");
 const loginSchema = require("../schema/loginSchema");
+const validateRequest = require("../middleware/validationsss");
 
 const login = async (req, res, next) => {
-  const validation = loginSchema.safeParse(req.body);
 
-  if (!validation.success) {
-    return res.status(400).json({
-      success: false,
-      message: "Invalid login data.",
-      errors: validation.error.flatten(),
-    });
-  }
+  const validatedData = validateRequest(
+      loginSchema,
+      req.body,
+      "Invalid login data."
+    );
 
-  const { email, password } = validation.data;
-
+  const { email, password } = validatedData;
   try {
     const user = await authService.login(email, password);
 

@@ -15,6 +15,18 @@ const WorkspaceLayout = ({ children }) => {
     { label: 'Manage Employee Requests', path: '/manager/dashboard', icon: ClipboardCheck },
   ]
 
+  const pageTitles = {
+    '/dashboard': 'My Workspace',
+    '/employee/requests': 'Leave requests',
+    '/leave-form': 'Request leave',
+    '/manager/dashboard': 'Manager dashboard',
+    '/admin/dashboard': 'Admin dashboard',
+    '/admin/add-employee': 'Add employee',
+    '/admin/manage-employees': 'Manage employees',
+  }
+
+  const currentPageTitle = pageTitles[location.pathname] || 'Workspace'
+
   return (
     <div className="flex min-h-[calc(100vh-80px)] bg-[#FAFAF6]">
       <aside className="flex w-16 shrink-0 flex-col items-center border-r border-[#E1E8E3] bg-white py-5 lg:w-20">
@@ -46,7 +58,7 @@ const WorkspaceLayout = ({ children }) => {
       <div className="min-w-0 flex-1">
         <div className="relative flex h-16 items-center justify-between border-b border-[#E1E8E3] bg-[#FAFAF6] px-5 sm:px-8 lg:px-10">
           <p className="text-sm font-light tracking-wide text-[#52665B] sm:text-base">
-            My Workspace
+            {currentPageTitle}
           </p>
 
           <button

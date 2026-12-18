@@ -1,16 +1,13 @@
 const employeeService = require("../services/employeeServices");
 const addEmployeeSchema = require("../schema/addEmployeeSchema");
+const validateRequest = require("../middleware/validationsss");
 
 const addEmployee = async (req, res, next) => {
-  const validation = addEmployeeSchema.safeParse(req.body);
-
-  if (!validation.success) {
-    return res.status(400).json({
-      success: false,
-      message: "Invalid employee data.",
-      errors: validation.error.flatten(),
-    });
-  }
+  const validatedData = validateRequest(
+  employeeSchema,
+  req.body,
+  "Invalid employee data."
+);
 
   const {
     employeeName, employeeId, email, password,
