@@ -59,4 +59,30 @@ const getEmployeeLeaveRequests = async (userId) => {
   return result.rows;
 };
 
-module.exports = { getLeaveTypes, createLeaveRequest, getEmployeeLeaveRequests };
+const getManagerLeaveRequests = async (managerEmployeeId) => {
+  const result = await pool.query(
+    `SELECT
+       lr.id,
+       lr.start_date,
+       lr.end_date,
+       lr.total_days,
+       lr.status,
+       lr.created_at,
+       lr.reason,
+       u.employee_name,
+       u.employee_id,
+       lt.leave_name
+     FROM public.leave_requests lr
+     JOIN public.users u ON u.employee_id = lr.employee_id
+     JOIN public.leave_types lt ON lt.id = lr.leave_type_id
+     WHERE lr.manager_id = $1
+     ORDER BY
+       CASE WHEN LOWER(lr.status) = 'pending' THEN 0 ELSE 1 END,
+       lr.created_at DESC`,
+    [managerEmployeeId]
+  );
+
+  return result.rows;
+};
+
+module.exports = { getLeaveTypes, createLeaveRequest, getEmployeeLeaveRequests, getManagerLeaveRequests };

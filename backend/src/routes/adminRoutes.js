@@ -12,6 +12,6 @@ router.use(authenticate);
 
 router.post('/add-employee', addEmployee);
 router.get('/employees', getEmployees);
-router.patch('/employees/:id/status', updateEmployeeStatus);
+router.patch('/employees/:employeeId/status', updateEmployeeStatus);
 
 module.exports = router;
