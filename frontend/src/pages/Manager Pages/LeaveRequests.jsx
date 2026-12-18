@@ -57,13 +57,12 @@ const LeaveRequests = () => {
 			const results = await getManagerLeaveRequests(token)
 			setRequests(results.map((request) => ({
 				...request,
-				id: request.id,
-				employeeName: request.employee_name || request.employeeName || 'Employee',
-				employeeId: request.employee_id || request.employeeId || '—',
-				leaveType: request.leave_name || request.leave_type || request.leaveType || 'Leave',
-				startDate: request.start_date || request.startDate,
-				endDate: request.end_date || request.endDate,
-				totalDays: Number(request.total_days ?? request.totalDays ?? 0),
+				employeeName: request.employee_name || 'Employee',
+				employeeId: request.employee_id || '—',
+				leaveType: request.leave_name || 'Leave',
+				startDate: request.start_date,
+				endDate: request.end_date,
+				totalDays: Number(request.total_days ?? 0),
 				status: normalizeStatus(request.status),
 			})))
 		} catch (fetchError) {
@@ -74,8 +73,6 @@ const LeaveRequests = () => {
 	}, [navigate])
 
 	useEffect(() => {
-		// This starts the initial API request; state updates happen after the request resolves.
-		// eslint-disable-next-line react-hooks/set-state-in-effect
 		fetchRequests()
 	}, [fetchRequests])
 

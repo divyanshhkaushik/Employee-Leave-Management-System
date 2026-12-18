@@ -148,15 +148,8 @@ const LeaveForm = () => {
     setFormError('')
     setIsSubmitting(true)
     try {
-      await submitLeaveRequest(
-        token,
-        leaveType,
-        startDate,
-        endDate,
-        leaveDays,
-        dayLeaveTypes,
-        comment
-      )
+      await submitLeaveRequest( token, leaveType, startDate, endDate,
+        leaveDays, dayLeaveTypes, comment )
 
       setSubmitted(true)
       setSuccessModalOpen(true)
