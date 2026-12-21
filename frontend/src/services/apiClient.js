@@ -34,7 +34,7 @@ export const apiClient = async (url, options = {}) => {
       data?.message || 'An unexpected error occurred.'
     )
 
-    handleApiError(error);
+    handleApiError(error, url);
   }
 
   return data

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CalendarPlus, ClipboardCheck, LayoutDashboard, ListChecks, UserRound } from 'lucide-react'
+import { clearUserSession } from '../utils/userSession'
 
 const WorkspaceLayout = ({ children }) => {
   const navigate = useNavigate()
@@ -83,7 +84,10 @@ const WorkspaceLayout = ({ children }) => {
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/login')}
+                onClick={() => {
+                  clearUserSession()
+                  navigate('/login')
+                }}
                 className="w-full rounded-lg px-3 py-2 text-left text-sm text-[#263E32] hover:bg-[#EDF2EE]"
               >
                 Sign out
