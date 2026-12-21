@@ -47,6 +47,8 @@ const getEmployeeLeaveRequests = async (userId) => {
        lr.total_days,
        lr.status,
        lr.created_at,
+       lr.reviewer_comment,
+       lr.reviewed_at,
        lt.leave_name
      FROM public.leave_requests lr
      JOIN public.leave_types lt ON lt.id = lr.leave_type_id
@@ -71,6 +73,8 @@ const getManagerLeaveRequests = async (managerEmployeeId) => {
        lr.reason,
        u.employee_name,
        u.employee_id,
+       lr.reviewer_comment,
+       lr.reviewed_at,
        lt.leave_name
      FROM public.leave_requests lr
      JOIN public.users u ON u.employee_id = lr.employee_id
@@ -85,4 +89,33 @@ const getManagerLeaveRequests = async (managerEmployeeId) => {
   return result.rows;
 };
 
-module.exports = { getLeaveTypes, createLeaveRequest, getEmployeeLeaveRequests, getManagerLeaveRequests };
+const updateLeaveRequestStatus = async (
+  requestId,
+  reviewerUserId,
+  managerEmployeeId,
+  status,
+  reviewerComment
+) => {
+  const result = await pool.query(
+    `UPDATE public.leave_requests
+     SET status = $3,
+         reviewer_comment = $4,
+         reviewed_by = $2,
+         reviewed_at = NOW()
+     WHERE id = $1
+       AND manager_id = $5
+       AND LOWER(status) = 'pending'
+     RETURNING id, status, reviewer_comment, reviewed_by, reviewed_at`,
+    [
+      requestId,
+      Number(reviewerUserId),
+      status,
+      reviewerComment || null,
+      String(managerEmployeeId),
+    ]
+  );
+
+  return result.rows[0] || null;
+};
+
+module.exports = { getLeaveTypes, createLeaveRequest, getEmployeeLeaveRequests, getManagerLeaveRequests, updateLeaveRequestStatus };
