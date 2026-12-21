@@ -5,14 +5,15 @@ const validateRequest = require("../middleware/validationsss");
 
 const login = async (req, res, next) => {
 
-  const validatedData = validateRequest(
+  
+  try {
+      const validatedData = validateRequest(
       loginSchema,
       req.body,
       "Invalid login data."
     );
 
   const { email, password } = validatedData;
-  try {
     const user = await authService.login(email, password);
 
     if (!user) {
