@@ -56,3 +56,24 @@ export const getManagerLeaveRequests = async (token) => {
 
   return data.requests || []
 }
+
+const updateLeaveRequestStatus = (
+  token,
+  requestId,
+  action,
+  reviewerComment
+) =>
+  apiClient(`/api/leave-requests/${requestId}/${action}`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ reviewerComment }),
+  });
+
+export const approveLeaveRequest = (token, requestId, reviewerComment) =>
+  updateLeaveRequestStatus(token, requestId, "approve", reviewerComment);
+
+export const rejectLeaveRequest = (token, requestId, reviewerComment) =>
+  updateLeaveRequestStatus(token, requestId, "reject", reviewerComment);

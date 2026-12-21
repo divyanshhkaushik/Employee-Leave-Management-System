@@ -120,7 +120,7 @@ const AddEmployee = () => {
 
               <div>
                 <label htmlFor="employeeId" className="mb-2 block text-sm font-semibold text-[#263E32]">Employee ID</label>
-                <input id="employeeId" name="employeeId" value={formData.employeeId} onChange={handleChange} required placeholder="e.g. EMP-1025" className={inputClass} />
+                <input id="employeeId" name="employeeId" type="number" value={formData.employeeId} onChange={handleChange} required placeholder="e.g. 1025" className={inputClass} />
               </div>
 
               <div>
@@ -149,7 +149,7 @@ const AddEmployee = () => {
 
               <div>
                 <label htmlFor="managerId" className="mb-2 block text-sm font-semibold text-[#263E32]">Manager ID</label>
-                <input id="managerId" name="managerId" value={formData.managerId} onChange={handleChange} placeholder="e.g. EMP-1024" className={inputClass} />
+                <input id="managerId" name="managerId" type="number" value={formData.managerId} onChange={handleChange} placeholder="e.g. 1024" className={inputClass} />
               </div>
 
               <div className="sm:col-span-2">

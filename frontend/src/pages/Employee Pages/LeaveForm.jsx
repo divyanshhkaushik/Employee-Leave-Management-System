@@ -148,16 +148,17 @@ const LeaveForm = () => {
     setFormError('')
     setIsSubmitting(true)
     try {
-      await submitLeaveRequest( token, leaveType, startDate, endDate,
-        leaveDays, dayLeaveTypes, comment )
+      await submitLeaveRequest(token, leaveType, startDate, endDate,
+        leaveDays, dayLeaveTypes, comment)
 
+      setIsSubmitting(false)
       setSubmitted(true)
       setSuccessModalOpen(true)
     } catch (error) {
       setFormError(error.message || 'Unable to submit your leave request. Please try again.')
     } finally {
-      setIsSubmitting(false);
-      }
+      setIsSubmitting(false)
+    }
  }
 
   const inputClass = 'h-12 w-full rounded-xl border border-[#D9E1DC] bg-[#FBFCFA] px-4 text-sm text-[#263E32] outline-none transition placeholder:text-[#9DA9A2] focus:border-[#284F3E] focus:ring-4 focus:ring-[#284F3E]/10'

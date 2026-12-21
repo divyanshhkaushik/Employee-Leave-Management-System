@@ -4,7 +4,7 @@ import { ArrowLeft, CalendarDays, RefreshCw, Search } from 'lucide-react'
 import Footer from '../../components/Footer.jsx'
 import Heading from '../../components/HeaderForRest.jsx'
 import WorkspaceLayout from '../../components/WorkspaceLayout.jsx'
-import { getManagerLeaveRequests } from '../../services/leaveServices.js'
+import { getManagerLeaveRequests, approveLeaveRequest, rejectLeaveRequest } from '../../services/leaveServices.js'
 import { getUserSession } from '../../utils/userSession.js'
 
 const filters = ['All', 'Pending', 'Approved', 'Rejected']
@@ -40,6 +40,9 @@ const LeaveRequests = () => {
 	const [searchQuery, setSearchQuery] = useState('')
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState('')
+	const [selectedRequest, setSelectedRequest] = useState(null)
+	const [reviewerComment, setReviewerComment] = useState('')
+	const [updating, setUpdating] = useState(false)
 
 	const fetchRequests = useCallback(async () => {
 		const { token } = getUserSession()
@@ -95,6 +98,56 @@ const LeaveRequests = () => {
 			return matchesStatus && (!query || searchable.includes(query))
 		})
 	}, [activeFilter, requests, searchQuery])
+
+	const openRequestDetails = (request) => {
+		setSelectedRequest(request)
+		setReviewerComment(request.reviewer_comment || '')
+		setError('')
+	}
+
+	const closeRequestDetails = () => {
+		if (updating) return
+
+		setSelectedRequest(null)
+		setReviewerComment('')
+	}
+
+	const handleReview = async (status) => {
+		if (!selectedRequest) return
+
+		const comment = reviewerComment.trim()
+
+		if (status === 'rejected' && !comment) {
+			setError('Reviewer comment is required when rejecting a request.')
+			return
+		}
+
+		const { token } = getUserSession()
+
+		if (!token) {
+			navigate('/login', { replace: true })
+			return
+		}
+
+		setUpdating(true)
+		setError('')
+
+		try {
+			if (status === 'approved') {
+				await approveLeaveRequest(token, selectedRequest.id, comment)
+			} else {
+				await rejectLeaveRequest(token, selectedRequest.id, comment)
+			}
+
+			setSelectedRequest(null)
+			setReviewerComment('')
+			await fetchRequests()
+		} catch (updateError) {
+			setError(updateError.message || 'Unable to update the leave request.')
+		} finally {
+			setUpdating(false)
+		}
+	}
 
 	return (
 		<div id="top" className="flex min-h-screen flex-col bg-[#FAFAF6]">
@@ -183,7 +236,19 @@ const LeaveRequests = () => {
 								) : filteredRequests.length > 0 ? (
 									<div className="divide-y divide-[#EDF1EE]">
 										{filteredRequests.map((request) => (
-											<article key={request.id} className="grid gap-4 px-5 py-5 sm:px-6 lg:grid-cols-[1.2fr_1fr_0.8fr_auto] lg:items-center">
+											<article
+												key={request.id}
+												role="button"
+												tabIndex={0}
+												onClick={() => openRequestDetails(request)}
+												onKeyDown={(event) => {
+													if (event.key === 'Enter' || event.key === ' ') {
+														event.preventDefault()
+														openRequestDetails(request)
+													}
+												}}
+												className="cursor-pointer grid gap-4 px-5 py-5 transition hover:bg-[#FAFCF9] sm:px-6 lg:grid-cols-[1.2fr_1fr_0.8fr_auto] lg:items-center"
+											>
 												<div>
 													<p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#8A9A91]">
 														Request #{request.id}
@@ -226,6 +291,130 @@ const LeaveRequests = () => {
 			</WorkspaceLayout>
 
 			<Footer />
+
+			{selectedRequest && (
+				<div
+					className="fixed inset-0 z-50 flex items-center justify-center bg-[#263E32]/40 px-5"
+					onMouseDown={(event) => {
+						if (event.target === event.currentTarget) closeRequestDetails()
+					}}
+				>
+					<section
+						role="dialog"
+						aria-modal="true"
+						aria-labelledby="leave-request-title"
+						className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[24px] bg-white p-6 shadow-2xl sm:p-8"
+					>
+						<div className="flex items-start justify-between gap-4">
+							<div>
+								<p className="text-xs font-bold uppercase tracking-[0.12em] text-[#8A9A91]">
+									Request #{selectedRequest.id}
+								</p>
+								<h2
+									id="leave-request-title"
+									className="mt-2 text-2xl font-bold text-[#263E32]"
+								>
+									{selectedRequest.employeeName}
+								</h2>
+							</div>
+
+							<button
+								type="button"
+								onClick={closeRequestDetails}
+								disabled={updating}
+								className="rounded-lg border border-[#D9E1DC] px-3 py-2 text-sm font-semibold text-[#52665B]"
+							>
+								Close
+							</button>
+						</div>
+
+						<div className="mt-6 grid gap-4 rounded-xl border border-[#E4E9E5] p-5 sm:grid-cols-2">
+							<div>
+								<p className="text-xs font-bold uppercase text-[#8A9A91]">Employee ID</p>
+								<p className="mt-1 text-sm font-semibold text-[#263E32]">
+									{selectedRequest.employeeId}
+								</p>
+							</div>
+
+							<div>
+								<p className="text-xs font-bold uppercase text-[#8A9A91]">Leave Type</p>
+								<p className="mt-1 text-sm font-semibold text-[#263E32]">
+									{selectedRequest.leaveType}
+								</p>
+							</div>
+
+							<div>
+								<p className="text-xs font-bold uppercase text-[#8A9A91]">Duration</p>
+								<p className="mt-1 text-sm font-semibold text-[#263E32]">
+									{formatDate(selectedRequest.startDate)} - {formatDate(selectedRequest.endDate)}
+								</p>
+							</div>
+
+							<div>
+								<p className="text-xs font-bold uppercase text-[#8A9A91]">Total Days</p>
+								<p className="mt-1 text-sm font-semibold text-[#263E32]">
+									{selectedRequest.totalDays}
+								</p>
+							</div>
+
+							<div className="sm:col-span-2">
+								<p className="text-xs font-bold uppercase text-[#8A9A91]">Employee Reason</p>
+								<p className="mt-1 text-sm text-[#52665B]">
+									{selectedRequest.reason || 'No reason provided'}
+								</p>
+							</div>
+						</div>
+
+						{selectedRequest.status === 'Pending' ? (
+							<div className="mt-6">
+								<label
+									htmlFor="reviewerComment"
+									className="mb-2 block text-sm font-semibold text-[#263E32]"
+								>
+									Reviewer Comment
+								</label>
+								<textarea
+									id="reviewerComment"
+									rows="4"
+									value={reviewerComment}
+									onChange={(event) => setReviewerComment(event.target.value)}
+									placeholder="Add comments for approval or rejection..."
+									className="w-full rounded-xl border border-[#D9E1DC] px-4 py-3 text-sm outline-none focus:border-[#284F3E] focus:ring-4 focus:ring-[#284F3E]/10"
+								/>
+
+								<div className="mt-5 flex justify-end gap-3">
+									<button
+										type="button"
+										disabled={updating}
+										onClick={() => handleReview('rejected')}
+										className="rounded-xl border border-[#A04A3D] px-5 py-3 text-sm font-bold text-[#A04A3D] disabled:opacity-50"
+									>
+										Reject
+									</button>
+
+									<button
+										type="button"
+										disabled={updating}
+										onClick={() => handleReview('approved')}
+										className="rounded-xl bg-[#284F3E] px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
+									>
+										{updating ? 'Updating...' : 'Approve'}
+									</button>
+								</div>
+							</div>
+						) : (
+							<div className="mt-6 rounded-xl bg-[#F4F7F2] p-4">
+								<p className="text-xs font-bold uppercase text-[#8A9A91]">
+									Reviewer Comment
+								</p>
+								<p className="mt-1 text-sm text-[#52665B]">
+									{selectedRequest.reviewer_comment || 'No reviewer comment'}
+								</p>
+							</div>
+						)}
+					</section>
+				</div>
+			)}
 		</div>
 	)
 }
