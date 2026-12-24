@@ -5,7 +5,7 @@ const addEmployeeSchema = z.object({
   employeeId: z.coerce.number().int().positive(),
   email: z.string().trim().email(),
   password: z.string().min(8),
-  role: z.enum(["employee", "manager", "admin"]),
+  role: z.enum(["employee"]),
   managerId: z.coerce.number().int().positive(),
   isActive: z.boolean().default(true),
 });

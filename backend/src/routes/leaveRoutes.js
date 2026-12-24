@@ -1,4 +1,5 @@
 const express = require("express");
+const authorizeRoles = require('../middleware/authorizeRoles');
 const authenticate = require("../middleware/authMiddleware");
 const {
   getLeaveTypes,
@@ -11,12 +12,14 @@ const {
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authenticate, authorizeRoles("employee", "manager"));
+
 router.get("/types", getLeaveTypes);
 router.get("/my-requests", getEmployeeLeaveRequests);
-router.get("/manager", getManagerLeaveRequests);
 router.post("/", createLeaveRequest);
-router.patch("/:requestId/approve", approveLeaveRequests);
-router.patch("/:requestId/reject", rejectLeaveRequests);
+
+router.get("/manager", authorizeRoles("manager"), getManagerLeaveRequests);
+router.patch("/:requestId/approve", authorizeRoles("manager"), approveLeaveRequests);
+router.patch("/:requestId/reject", authorizeRoles("manager"), rejectLeaveRequests);
 
 module.exports = router;

@@ -1,6 +1,6 @@
 const pool = require("../config/db");
-const AppError = require("../middleware/AppError");
 const { BadRequestError, ConflictError } = require("../middleware/httpErrors");
+const bcrypt = require("bcryptjs");
 
 const addEmployee = async (
     employeeName,
@@ -11,6 +11,7 @@ const addEmployee = async (
     managerId,
     isActive = true
 ) => {
+    const hashedPassword = await bcrypt.hash(password, 12);
     const client = await pool.connect();
     const normalizedManagerId = managerId ?? null;
 
@@ -47,6 +48,7 @@ const addEmployee = async (
             }
         }
 
+
         const result = await client.query(
             `INSERT INTO public.users
                (employee_name, employee_id, email, password, role, manager_id, is_active)
@@ -56,7 +58,7 @@ const addEmployee = async (
                 employeeName.trim(),
                 employeeId,
                 email.trim().toLowerCase(),
-                password,
+                hashedPassword,
                 role,
                 normalizedManagerId,
                 Boolean(isActive),
