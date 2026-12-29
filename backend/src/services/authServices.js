@@ -1,16 +1,23 @@
 const pool = require("../config/db");
+const bcrypt = require("bcryptjs");
 
 const login = async (email, password) => {
   const result = await pool.query(
-    `SELECT id, email, employee_name, employee_id, role, manager_id, is_active
+    `SELECT id, email, employee_name, employee_id, role, manager_id, is_active, password
      FROM public.users
      WHERE LOWER(email) = LOWER($1)
-       AND password = $2
      LIMIT 1`,
-    [email.trim().toLowerCase(), password]
+    [email.trim().toLowerCase()]
   );
 
-  return result.rows[0] || null;
+  const user = result.rows[0];
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    return null;
+  }
+
+  const safeUser = { ...user };
+  delete safeUser.password;
+  return safeUser;
 };
 
 const getUserById = async (id) => {

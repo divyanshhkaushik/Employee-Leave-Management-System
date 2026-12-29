@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const authService = require("../services/authServices");
 const loginSchema = require("../schema/loginSchema");
 const validateRequest = require("../middleware/validationsss");
+const { UnauthorizedError, ForbiddenError } = require("../middleware/httpErrors");
 
 const login = async (req, res, next) => {
 
@@ -17,17 +18,11 @@ const login = async (req, res, next) => {
     const user = await authService.login(email, password);
 
     if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password.",
-      });
+      throw new UnauthorizedError("Invalid email or password.");
     }
 
     if (user.is_active === false) {
-      return res.status(403).json({
-        success: false,
-        message: "This employee account is inactive.",
-      });
+      throw new ForbiddenError("This employee account is inactive.");
     }
 
     if (!process.env.JWT_SECRET) {
@@ -58,10 +53,7 @@ const getAuthenticatedUser = async (req, res, next) => {
     const user = await authService.getUserById(req.user.id);
 
     if (!user || user.is_active === false) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication is no longer valid.",
-      });
+      throw new UnauthorizedError("Authentication is no longer valid.")
     }
 
     return res.status(200).json({

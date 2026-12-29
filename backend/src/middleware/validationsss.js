@@ -1,4 +1,4 @@
-const BadRequestError = require("./httpErrors");
+const { BadRequestError } = require("./httpErrors");
 //for all the incoming data validation
 const validateRequest = (schema, data, message) => {
   const validation = schema.safeParse(data);

@@ -1,5 +1,6 @@
 const pool = require("../config/db");
-const AppError = require("../middleware/AppError");
+const { BadRequestError, ConflictError } = require("../middleware/httpErrors");
+const bcrypt = require("bcryptjs");
 
 const addEmployee = async (
     employeeName,
@@ -10,8 +11,9 @@ const addEmployee = async (
     managerId,
     isActive = true
 ) => {
+    const hashedPassword = await bcrypt.hash(password, 12);
     const client = await pool.connect();
-    const normalizedManagerId = managerId?.trim() || null;
+    const normalizedManagerId = managerId ?? null;
 
     try {
         await client.query("BEGIN");
@@ -28,11 +30,7 @@ const addEmployee = async (
             const assignedManager = managerResult.rows[0];
 
             if (!assignedManager || !assignedManager.is_active) {
-                throw new AppError(
-                    400,
-                    "INVALID_MANAGER",
-                    "The assigned manager does not exist or is inactive."
-                );
+                throw new BadRequestError("The assigned manager does not exist or is inactive.");
             }
 
             if (String(assignedManager.role).trim().toLowerCase() === "employee") {
@@ -45,14 +43,11 @@ const addEmployee = async (
                 );
 
                 if (promotionResult.rowCount !== 1) {
-                    throw new AppError(
-                        409,
-                        "MANAGER_PROMOTION_FAILED",
-                        "The assigned employee could not be promoted to manager."
-                    );
+                    throw new ConflictError("The assigned employee could not be promoted to manager.");
                 }
             }
         }
+
 
         const result = await client.query(
             `INSERT INTO public.users
@@ -61,9 +56,9 @@ const addEmployee = async (
              RETURNING id, employee_name, employee_id, email, role, manager_id, is_active`,
             [
                 employeeName.trim(),
-                employeeId.trim(),
+                employeeId,
                 email.trim().toLowerCase(),
-                password,
+                hashedPassword,
                 role,
                 normalizedManagerId,
                 Boolean(isActive),

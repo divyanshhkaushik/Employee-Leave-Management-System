@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const authorizeRoles = require('../middleware/authorizeRoles');
 
 const authenticate = require('../middleware/authMiddleware');
 const {
@@ -8,7 +9,7 @@ const {
   updateEmployeeStatus,
 } = require('../controllers/adminController');
 
-router.use(authenticate);
+router.use(authenticate, authorizeRoles("admin"));
 
 router.post('/add-employee', addEmployee);
 router.get('/employees', getEmployees);
