@@ -120,7 +120,7 @@ const AddEmployee = () => {
 
               <div>
                 <label htmlFor="employeeId" className="mb-2 block text-sm font-semibold text-[#263E32]">Employee ID</label>
-                <input id="employeeId" name="employeeId" type="number" value={formData.employeeId} onChange={handleChange} required placeholder="e.g. 1025" className={inputClass} />
+                <input id="employeeId" name="employeeId" type="number" value={formData.employeeId} onChange={handleChange} required placeholder="e.g. 2488240" className={inputClass} />
               </div>
 
               <div>
@@ -133,7 +133,7 @@ const AddEmployee = () => {
 
               <div>
                 <label htmlFor="password" className="mb-2 block text-sm font-semibold text-[#263E32]">Password</label>
-                <input id="password" name="password" type="password" value={formData.password} onChange={handleChange} required minLength={6} placeholder="Create a password" className={inputClass} />
+                <input id="password" name="password" type="password" value={formData.password} onChange={handleChange} required minLength={8} placeholder="Create a password" className={inputClass} />
               </div>
 
               <div>
@@ -142,14 +142,13 @@ const AddEmployee = () => {
                   <Shield className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7A8B80]" size={18} />
                   <select id="role" name="role" value={formData.role} onChange={handleChange} className={`${inputClass} pl-12`}>
                     <option value="employee">Employee</option>
-                    <option value="manager">Manager</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label htmlFor="managerId" className="mb-2 block text-sm font-semibold text-[#263E32]">Manager ID</label>
-                <input id="managerId" name="managerId" type="number" value={formData.managerId} onChange={handleChange} placeholder="e.g. 1024" className={inputClass} />
+                <input id="managerId" name="managerId" type="number" value={formData.managerId} onChange={handleChange} placeholder="e.g. 2488240" className={inputClass} required/>
               </div>
 
               <div className="sm:col-span-2">

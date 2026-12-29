@@ -1,19 +1,22 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CalendarPlus, ClipboardCheck, LayoutDashboard, ListChecks, UserRound } from 'lucide-react'
-import { clearUserSession } from '../utils/userSession'
+import { getUserSession , clearUserSession } from '../utils/userSession'
 
 const WorkspaceLayout = ({ children }) => {
   const navigate = useNavigate()
   const location = useLocation()
   const [profileOpen, setProfileOpen] = useState(false)
 
-  const isManager = location.pathname.startsWith('/manager')
+  const { user } = getUserSession();
+  const isManager = user?.role?.toLowerCase() === 'manager';
   const navItems = [
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { label: 'Requests', path: '/employee/requests', icon: ListChecks },
     { label: 'Apply Leave', path: '/leave-form', icon: CalendarPlus },
-    { label: 'Manage Employee Requests', path: '/manager/dashboard', icon: ClipboardCheck },
+    ...(isManager?
+       [{ label: 'Manager Dashboard', path: '/manager/dashboard', icon: ClipboardCheck }]
+      : []),
   ]
 
   const pageTitles = {

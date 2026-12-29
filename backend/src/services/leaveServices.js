@@ -91,7 +91,7 @@ const getManagerLeaveRequests = async (managerEmployeeId) => {
 
 const updateLeaveRequestStatus = async (
   requestId,
-  reviewerUserId,
+  reviewerEmployeeId,
   managerEmployeeId,
   status,
   reviewerComment
@@ -108,7 +108,7 @@ const updateLeaveRequestStatus = async (
      RETURNING id, status, reviewer_comment, reviewed_by, reviewed_at`,
     [
       requestId,
-      Number(reviewerUserId),
+      Number(reviewerEmployeeId),
       status,
       reviewerComment || null,
       String(managerEmployeeId),

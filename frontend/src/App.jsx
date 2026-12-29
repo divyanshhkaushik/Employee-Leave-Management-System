@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import RequireRole from './components/RequireRole.jsx';
 import LandingPage from './pages/LandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import EmployeeDashboard from './pages/Employee Pages/EmployeeDashboard.jsx'
@@ -16,14 +17,14 @@ function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/dashboard" element={<EmployeeDashboard />} />
-        <Route path="/employee/requests" element={<EmployeeRequests />} />
-        <Route path="/leave-form" element={<LeaveForm />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/admin/add-employee" element={<AddEmployee />} />
-        <Route path="/admin/manage-employees" element={<ManageEmployees />} />
-        <Route path="/manager/dashboard" element={<ManagerDashboard />} />
-        <Route path="/manager/requests" element={<ManagerLeaveRequests />} />
+        <Route path="/dashboard" element={<RequireRole allowedRoles={['employee', 'manager']}> <EmployeeDashboard /></RequireRole>} />
+        <Route path="/employee/requests" element={<RequireRole allowedRoles={['employee', 'manager']}><EmployeeRequests /> </RequireRole>} />
+        <Route path="/leave-form" element={<RequireRole allowedRoles={['employee', 'manager']}><LeaveForm /> </RequireRole>} />
+        <Route path="/admin/dashboard" element={<RequireRole allowedRoles={['admin']}><AdminDashboard /></RequireRole>} />
+        <Route path="/admin/add-employee" element={<RequireRole allowedRoles={['admin']}><AddEmployee /></RequireRole>} />
+        <Route path="/admin/manage-employees" element={<RequireRole allowedRoles={['admin']}><ManageEmployees /> </RequireRole>} />
+        <Route path="/manager/dashboard" element={<RequireRole allowedRoles={['manager']}><ManagerDashboard /></RequireRole>} />
+        <Route path="/manager/requests" element={<RequireRole allowedRoles={['manager']}><ManagerLeaveRequests /> </RequireRole>} />
       </Routes>
     </BrowserRouter>
   )
