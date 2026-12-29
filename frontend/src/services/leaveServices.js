@@ -47,6 +47,19 @@ export const getMyLeaveRequests = async (token) => {
   return data.requests || []
 }
 
+export const getMyLeaveSnapshot = async (token) => {
+  const data = await apiClient('/api/leave-requests/my-snapshot', {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  return {
+    year: data.year,
+    snapshot: data.snapshot || [],
+  }
+}
+
 export const getManagerLeaveRequests = async (token) => {
   const data = await apiClient('/api/leave-requests/manager', {
     headers: {

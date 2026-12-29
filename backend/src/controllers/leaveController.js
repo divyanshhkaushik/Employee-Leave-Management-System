@@ -52,6 +52,20 @@ const getEmployeeLeaveRequests = async (req, res, next) => {
   }
 };
 
+const getEmployeeLeaveSnapshot = async (req, res, next) => {
+  try {
+    const year = new Date().getFullYear();
+    const snapshot = await leaveService.getEmployeeLeaveSnapshot(
+      req.user.employeeId,
+      year
+    );
+
+    return res.status(200).json({ success: true, year, snapshot });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getManagerLeaveRequests = async (req, res, next) => {
   try {
     const requests = await leaveService.getManagerLeaveRequests(req.user.employeeId);
@@ -86,7 +100,7 @@ const updateLeaveRequestStatus = async (req, res, next, status) => {
       throw new BadRequestError("A reviewer comment is required when rejecting leave.");
     }
 
-    const request = await leaveService.updateLeaveRequestStatus(
+    const result = await leaveService.updateLeaveRequestStatus(
       requestId,
       req.user.employeeId, //for reviewed_by Value
       req.user.employeeId, //for manager_id value
@@ -94,13 +108,26 @@ const updateLeaveRequestStatus = async (req, res, next, status) => {
       reviewerComment
     );
 
-    if (!request) {
-      throw new NotFoundError("Leave Requests not Found");
+    if (!result.ok) {
+      switch (result.reason) {
+        case "NOT_FOUND":
+          throw new NotFoundError("Leave request not found or is no longer pending.");
+        case "INSUFFICIENT_BALANCE":
+          throw new ConflictError(
+            "No current-year leave balance exists, or there is not enough leave available."
+          );
+        case "UPDATE_CONFLICT":
+          throw new ConflictError("The leave request could not be updated.");
+        case "INVALID_STATUS":
+          throw new BadRequestError("Invalid leave request status.");
+        default:
+          throw new Error("Unknown leave request update result.");
+      }
     }
 
     return res.status(200).json({
       success: true,
-      request,
+      request: result.request,
     });
   } catch (error) {
     next(error);
@@ -113,4 +140,12 @@ const approveLeaveRequests = (req, res, next) =>
 const rejectLeaveRequests = (req, res, next) =>
   updateLeaveRequestStatus(req, res, next, "rejected");
 
-module.exports = { getLeaveTypes, createLeaveRequest, getEmployeeLeaveRequests, getManagerLeaveRequests, approveLeaveRequests, rejectLeaveRequests, };
+module.exports = {
+  getLeaveTypes,
+  createLeaveRequest,
+  getEmployeeLeaveRequests,
+  getEmployeeLeaveSnapshot,
+  getManagerLeaveRequests,
+  approveLeaveRequests,
+  rejectLeaveRequests,
+};

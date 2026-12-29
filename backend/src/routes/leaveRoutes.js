@@ -5,6 +5,7 @@ const {
   getLeaveTypes,
   createLeaveRequest,
   getEmployeeLeaveRequests,
+  getEmployeeLeaveSnapshot,
   getManagerLeaveRequests,
   approveLeaveRequests,
   rejectLeaveRequests,
@@ -16,6 +17,7 @@ router.use(authenticate, authorizeRoles("employee", "manager"));
 
 router.get("/types", getLeaveTypes);
 router.get("/my-requests", getEmployeeLeaveRequests);
+router.get("/my-snapshot", getEmployeeLeaveSnapshot);
 router.post("/", createLeaveRequest);
 
 router.get("/manager", authorizeRoles("manager"), getManagerLeaveRequests);
