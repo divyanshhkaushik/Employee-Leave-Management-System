@@ -12,5 +12,9 @@ const errorHandler = (error, req, res, next) => {
     errors: error.details,
   });
 };
+//validations.js detects invalid data.
+//AppError creates an error with status.
+//The controller catches the error and calls next(error).
+//errorHandler.js sends the error response.
 
 module.exports = errorHandler;

@@ -1,6 +1,5 @@
 import { LogOut } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { apiFetch } from '../services/apiClient.js'
 import { clearUserSession } from '../utils/userSession.js'
 
 const LogoutButton = () => {

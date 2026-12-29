@@ -1,23 +1,18 @@
 const jwt = require("jsonwebtoken");
+const { UnauthorizedError } = require("./httpErrors");
 
 const authenticateToken = (req, res, next) => {
+try{
   const authorization = req.headers.authorization;
-
   if (!authorization || !authorization.trim()) {
-    return res.status(401).json({
-      success: false,
-      message: "Authentication required. Authorization header is missing.",
-    });
+    throw new UnauthorizedError("Authentication required. Authorization header is missing.");
   }
 
   const token = authorization.trim().split(/\s+/)[1];
 
   if (!process.env.JWT_SECRET) {
     console.error("JWT_SECRET is not present.");
-    return res.status(500).json({
-      success: false,
-      message: "Server authentication is not configured.",
-    });
+    throw new Error("Server authentication is not configured.");
   }
 
    try {
@@ -25,17 +20,18 @@ const authenticateToken = (req, res, next) => {
     return next();
   } catch (error) {
     if (error.name === "TokenExpiredError") { //only 30 mins allotted 
-      return res.status(401).json({
-        success: false,
-        message: "Auth token has expired.",
-      });
+      throw new UnauthorizedError("Auth token has expired.");
     }
-
-    return res.status(401).json({
-      success: false,
-      message: error.message,
-    });
+     if (error.name === "JsonWebTokenError") { //Wrong token
+    throw new UnauthorizedError("Invalid authentication token.");
   }
+
+    throw error;
+  }
+  return next();
+}catch(error){
+  next(error);
+}
 };
 
 module.exports = authenticateToken;

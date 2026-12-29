@@ -2,13 +2,13 @@ import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CircleHelp, LogOut } from 'lucide-react'
 import logo from '../assets/elms-logo.svg'
+import { clearUserSession } from '../utils/userSession.js'
 
 const Heading = () => {
   const navigate = useNavigate()
 
   const handleLogout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
+    clearUserSession()
     navigate('/login', { replace: true })
   }
 
