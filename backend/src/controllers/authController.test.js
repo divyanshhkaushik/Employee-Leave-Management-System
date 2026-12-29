@@ -9,10 +9,8 @@ const {
   getAuthenticatedUser,
 } = require("./authController");
 
-test("returns 500 when login service throws", async () => {
-  authService.login.mockRejectedValue(
-    new Error("Database unavailable")
-  );
+test("passes login service errors to middleware", async () => {
+  authService.login.mockRejectedValue(new Error("Database unavailable"));
 
   const req = {
     body: {
@@ -21,28 +19,22 @@ test("returns 500 when login service throws", async () => {
     },
   };
 
-  const res = {
-    status: jest.fn().mockReturnThis(),
-    json: jest.fn().mockReturnThis(),
-  };
+  const res = {};
+  const next = jest.fn();
 
-  await login(req, res);
+  await login(req, res, next);
 
   expect(authService.login).toHaveBeenCalledWith(
     "employee@example.com",
     "password123"
   );
-  expect(res.status).toHaveBeenCalledWith(500);
-  expect(res.json).toHaveBeenCalledWith({
-    success: false,
+  expect(next).toHaveBeenCalledWith(expect.objectContaining({
     message: "Database unavailable",
-  });
+  }));
 });
 
-test("returns 500 when getUserById throws", async () => {
-  authService.getUserById.mockRejectedValue(
-    new Error("Database unavailable")
-  );
+test("passes getUserById errors to middleware", async () => {
+  authService.getUserById.mockRejectedValue(new Error("Database unavailable"));
 
   const req = {
     user: {
@@ -50,17 +42,13 @@ test("returns 500 when getUserById throws", async () => {
     },
   };
 
-  const res = {
-    status: jest.fn().mockReturnThis(),
-    json: jest.fn().mockReturnThis(),
-  };
+  const res = {};
+  const next = jest.fn();
 
-  await getAuthenticatedUser(req, res);
+  await getAuthenticatedUser(req, res, next);
 
   expect(authService.getUserById).toHaveBeenCalledWith(1);
-  expect(res.status).toHaveBeenCalledWith(500);
-  expect(res.json).toHaveBeenCalledWith({
-    success: false,
+  expect(next).toHaveBeenCalledWith(expect.objectContaining({
     message: "Database unavailable",
-  });
+  }));
 });
