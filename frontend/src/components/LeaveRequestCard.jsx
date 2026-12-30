@@ -1,4 +1,3 @@
-import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import useEmployeeRequests from './useEmployeeRequests.jsx'
 
@@ -74,6 +73,20 @@ const LeaveRequestCard = () => {
                 >
                   {request.status}
                 </span>
+
+                {request.reviewerComment && (
+                  <div className="rounded-xl bg-[#F5F7F4] px-4 py-3 text-sm text-[#52665B] sm:col-span-3">
+                    <p className="font-bold text-[#263E32]">
+                      Reviewer comment
+                      {request.reviewedAt && (
+                        <span className="ml-2 font-normal text-[#718078]">
+                          · {request.reviewedAt}
+                        </span>
+                      )}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap">{request.reviewerComment}</p>
+                  </div>
+                )}
               </article>
             ))
           )}

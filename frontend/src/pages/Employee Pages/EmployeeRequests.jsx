@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, Plus, Search } from 'lucide-react'
 import LeaveImg from '../../assets/LeaveRequestsImg.png'
@@ -160,6 +160,20 @@ const EmployeeRequests = () => {
                     <span className={`justify-self-start rounded-full px-3 py-1.5 text-xs font-bold md:justify-self-end ${statusStyles[request.status] || 'bg-[#EDF1EE] text-[#52665B]'}`}>
                       {request.status}
                     </span>
+
+                    {request.reviewerComment && (
+                      <div className="rounded-xl bg-[#F5F7F4] px-4 py-3 text-sm text-[#52665B] md:col-span-4">
+                        <p className="font-bold text-[#263E32]">
+                          Reviewer comment
+                          {request.reviewedAt && (
+                            <span className="ml-2 font-normal text-[#718078]">
+                              · {request.reviewedAt}
+                            </span>
+                          )}
+                        </p>
+                        <p className="mt-1 whitespace-pre-wrap">{request.reviewerComment}</p>
+                      </div>
+                    )}
                   </article>
                 )) : (
                   <div className="px-6 py-14 text-center">

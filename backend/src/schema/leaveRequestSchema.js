@@ -19,22 +19,43 @@ const leaveRequestSchema = z.object({
   const selectedDates = new Set(dayDetails.map((day) => day.date)); //create set of selected dates to remove duplicates
   const dayCount = selectedDates.size; 
 
+  if (startDate > endDate) {
+      context.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "End date must be on or after start date.",
+      });
+      return;
+    }
+
+  // Temporarily restrict cross-year requests
+  if (startDate.slice(0, 4) !== endDate.slice(0, 4)) {
+    context.addIssue({
+      code: "custom",
+      path: ["endDate"],
+      message: "Submit a separate leave request for each calendar year.",
+    });
+    return;
+  }
+
+  let missingWeekday = false;
+
   for (let date = new Date(startingDate); date <= endingDate; date.setUTCDate(date.getUTCDate() + 1)) {
     const weekday = date.getUTCDay();
 
     if (weekday !== 0 && weekday !== 6) {
-      selectedDates.delete(date.toISOString().slice(0, 10));
-      //it deletes the dates which are consistent, if there is inconsistency, then it remains 
-      //and the validation fails.
+      if (!selectedDates.delete(date.toISOString().slice(0, 10))) {
+        missingWeekday = true;
+      }
     }
-  }
+}
 
-  if (selectedDates.size !== 0 || dayCount !== dayDetails.length/* for duplicate validation failure*/) { 
-    context.addIssue({
-      code: "custom",
-      path: ["dayDetails"],
-      message: "Select leave for each weekday in the date range exactly once.",
-    });
+  if (missingWeekday || selectedDates.size !== 0 || dayCount !== dayDetails.length) {
+  context.addIssue({
+    code: "custom",
+    path: ["dayDetails"],
+    message: "Select leave for each weekday in the date range exactly once.",
+  });
   }
 });
 

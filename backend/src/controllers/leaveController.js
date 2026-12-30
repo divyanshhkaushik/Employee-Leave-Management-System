@@ -15,25 +15,32 @@ const getLeaveTypes = async (req, res,next) => {
 const createLeaveRequest = async (req, res, next) => {
   try {
     const validatedData = validateRequest(leaveRequestSchema, req.body);
+
     const result = await leaveService.createLeaveRequest(req.user.id, validatedData);
 
-    if (!result.active_employee) {
-      throw new UnauthorizedError("Authentication is no longer valid.");
-    }
-
-    if (!result.has_manager) {
-      throw new ConflictError("Ask your administrator to assign you an approver before applying for leave.");
-    }
-
-    if (!result.active_leave_type) {
-      throw new BadRequestError("Select an available leave type.");
-    }
-
     if (!result.request) {
-      throw new BadRequestError("This leave type only allows full days.");
+      switch (result.reason) {
+        case "HALF_DAYS_NOT_ALLOWED":
+          throw new BadRequestError("This leave type only allows full days.");
+
+        case "CROSS_YEAR_REQUEST":
+          throw new ConflictError(
+            "This request spans multiple calendar years. Employee need to submit one request per year."
+          );
+        case "INSUFFICIENT_BALANCE":
+          throw new ConflictError(
+            `The leave balance for ${result.year} is missing or insufficient.`
+          );
+
+        default:
+          throw new BadRequestError("Unable to create leave request.");
+      }
     }
 
-    return res.status(201).json({ request: result.request });
+    return res.status(201).json({
+      request: result.request,
+    });
+
   } catch (error) {
     next(error);
   }
