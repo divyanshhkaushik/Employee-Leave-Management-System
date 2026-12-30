@@ -5,7 +5,7 @@ import Heading from '../../components/HeaderForRest.jsx'
 import Footer from '../../components/Footer.jsx'
 import SuccessPopup from '../../components/SuccessPopup.jsx'
 import WorkspaceLayout from '../../components/WorkspaceLayout.jsx'
-import { submitLeaveRequest, getLeaveTypes } from '../../services/leaveServices.js'
+import { submitLeaveRequest, getLeaveTypes, getMyLeaveSnapshot } from '../../services/leaveServices.js'
 import { getCurrentUser } from '../../services/authServices.js'
 import { getUserSession, clearUserSession } from '../../utils/userSession.js'
 
@@ -18,8 +18,11 @@ const LeaveForm = () => {
   const [approverName, setApproverName] = useState('')
   const [approverRole, setApproverRole] = useState('')
   const [leaveTypes, setLeaveTypes] = useState([])
+  const [leaveBalances, setLeaveBalances] = useState([])
   const [loadingLeaveTypes, setLoadingLeaveTypes] = useState(true)
+  const [loadingLeaveBalances, setLoadingLeaveBalances] = useState(true)
   const [leaveTypesError, setLeaveTypesError] = useState('')
+  const [leaveBalanceError, setLeaveBalanceError] = useState('')
   const [successModalOpen, setSuccessModalOpen] = useState(false)
 
   useEffect(() => {
@@ -69,6 +72,26 @@ const LeaveForm = () => {
     }
 
     loadLeaveTypes()
+
+    const loadLeaveBalances = async () => {
+      const { token } = getUserSession()
+      if (!token) {
+        clearUserSession()
+        navigate('/login', { replace: true })
+        return
+      }
+
+      try {
+        const result = await getMyLeaveSnapshot(token)
+        setLeaveBalances(result.snapshot)
+      } catch (error) {
+        setLeaveBalanceError(error.message || 'Unable to load available leave balances.')
+      } finally {
+        setLoadingLeaveBalances(false)
+      }
+    }
+
+    loadLeaveBalances()
   }, [navigate])
 
   const [leaveType, setLeaveType] = useState('')
@@ -219,10 +242,34 @@ const LeaveForm = () => {
                     setDayLeaveTypes({})
                   }} disabled={loadingLeaveTypes || !leaveTypes.length} required className={inputClass}>
                     <option value="" disabled>{loadingLeaveTypes ? 'Loading leave types…' : 'Select a leave type'}</option>
-                    {leaveTypes.map((type) => (
-                      <option key={type.id} value={type.id}>{type.leave_name}</option>
-                    ))}
+                    {leaveTypes.map((type) => {
+                      const balance = leaveBalances.find(
+                        (item) => Number(item.leave_type_id) === Number(type.id)
+                      )
+                      const available = Number(balance?.available)
+                      const balanceLabel = loadingLeaveBalances
+                        ? '…'
+                        : leaveBalanceError
+                          ? 'unavailable'
+                          : Number.isInteger(available)
+                            ? String(available)
+                            : (available || 0).toFixed(1)
+
+                      return (
+                        <option key={type.id} value={type.id}>
+                          {type.leave_name} ({balanceLabel})
+                        </option>
+                      )
+                    })}
                   </select>
+                  <p className="mt-2 text-xs text-[#7A8B80]">
+                    The number in parentheses is your remaining available leave days.
+                  </p>
+                  {leaveBalanceError && (
+                    <p role="alert" className="mt-2 text-xs font-semibold text-amber-700">
+                      {leaveBalanceError}
+                    </p>
+                  )}
                 </div>
 
                 <div>

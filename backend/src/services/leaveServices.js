@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { UnauthorizedError, ConflictError, BadRequestError } = require("../middleware/httpErrors");
 
 const getLeaveTypes = async () => {
   const result = await pool.query(
@@ -11,31 +12,187 @@ const getLeaveTypes = async () => {
 };
 
 const createLeaveRequest = async (userId, request) => {
-  const { leaveTypeId, startDate, endDate, dayDetails, comment } = request;
-  const hasHalfDays = dayDetails.some((day) => day.type !== "full");
-  const totalDays = dayDetails.reduce((total, day) => total + (day.type === "full" ? 1 : 0.5), 0);
+  const {
+    leaveTypeId,
+    startDate,
+    endDate,
+    dayDetails,
+    comment,
+  } = request;
 
-  const result = await pool.query(
-    `WITH employee AS (
-       SELECT employee_id, manager_id FROM public.users WHERE id = $1 AND is_active
-     ), leave_type AS (
-       SELECT id, allows_half_days FROM public.leave_types WHERE id = $2 AND is_active
-     ), created AS (
-       INSERT INTO public.leave_requests
-         (employee_id, manager_id, leave_type_id, start_date, end_date, total_days, day_details, reason)
-       SELECT employee.employee_id, employee.manager_id, leave_type.id, $3, $4, $5, $6::jsonb, $7
-       FROM employee CROSS JOIN leave_type
-       WHERE employee.manager_id IS NOT NULL AND (NOT $8::boolean OR leave_type.allows_half_days)
-       RETURNING id, status
-     )
-     SELECT (SELECT row_to_json(created) FROM created) AS request,
-            EXISTS (SELECT 1 FROM employee) AS active_employee,
-            EXISTS (SELECT 1 FROM employee WHERE manager_id IS NOT NULL) AS has_manager,
-            EXISTS (SELECT 1 FROM leave_type) AS active_leave_type`,
-    [userId, leaveTypeId, startDate, endDate, totalDays, JSON.stringify(dayDetails), comment || null, hasHalfDays]
+  const hasHalfDays = dayDetails.some(
+    (day) => day.type !== "full"
   );
 
-  return result.rows[0];
+  const totalDays = dayDetails.reduce(
+    (total, day) =>
+      total + (day.type === "full" ? 1 : 0.5),
+    0
+  );
+
+  // Temporarily supports requests within one calendar year.
+  const years = new Set(
+    dayDetails.map((day) => Number(day.date.slice(0, 4)))
+  );
+
+  if (years.size !== 1) {
+    throw new BadRequestError("Leave requests cannot span multiple calendar years.");
+  }
+
+  const requestYear = [...years][0];
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // 1. Verify active employee
+    const employeeResult = await client.query(
+      `SELECT employee_id, manager_id
+       FROM public.users
+       WHERE id = $1 AND is_active`,
+      [userId]
+    );
+
+    const employee = employeeResult.rows[0];
+
+    if (!employee) {
+      throw new UnauthorizedError("Authentication is no longer valid.");
+    }
+
+    // 2. Verify manager assignment
+    if (!employee.manager_id) {
+      throw new ConflictError("Ask your administrator to assign you an approver before applying for leave.");
+    }
+
+    // 3. Verify active leave type
+    const leaveTypeResult = await client.query(
+      `SELECT id, allows_half_days
+       FROM public.leave_types
+       WHERE id = $1 AND is_active`,
+      [leaveTypeId]
+    );
+
+    const leaveType = leaveTypeResult.rows[0];
+
+    if (!leaveType) {
+      throw new BadRequestError("Select an available leave type.");
+    }
+
+    // 4. Check half-day permission
+    if (hasHalfDays && !leaveType.allows_half_days) {
+      throw new BadRequestError("This leave type only allows full days.");
+    }
+
+    // 5. Lock employee leave balance
+    const balanceResult = await client.query(
+      `SELECT allocated_days, used_days
+       FROM public.leave_balances
+       WHERE users_id = $1
+         AND leave_type_id = $2
+         AND year = $3
+       FOR UPDATE`,
+      [
+        String(employee.employee_id),
+        leaveTypeId,
+        requestYear,
+      ]
+    );
+
+    const balance = balanceResult.rows[0];
+
+    if (!balance) {
+      throw new BadRequestError("Insufficient leave balance.");
+    }
+
+    // 6. Calculate pending leave days
+    const pendingResult = await client.query(
+      `SELECT COALESCE(
+         SUM(
+           CASE
+             WHEN item.day->>'type' = 'full'
+             THEN 1::numeric
+             ELSE 0.5::numeric
+           END
+         ),
+         0
+       ) AS pending_days
+       FROM public.leave_requests lr
+       CROSS JOIN LATERAL jsonb_array_elements(
+         COALESCE(lr.day_details, '[]'::jsonb)
+       ) AS item(day)
+       WHERE lr.employee_id = $1
+         AND lr.leave_type_id = $2
+         AND LOWER(lr.status) = 'pending'
+         AND EXTRACT(YEAR FROM (item.day->>'date')::date) = $3`,
+      [
+        String(employee.employee_id),
+        leaveTypeId,
+        requestYear,
+      ]
+    );
+
+    // 7. Calculate available balance
+    const toHundredths = (value) =>
+      Math.round(Number(value) * 100);
+
+    const available =
+      toHundredths(balance.allocated_days) -
+      toHundredths(balance.used_days) -
+      toHundredths(pendingResult.rows[0].pending_days);
+
+    if (available < toHundredths(totalDays)) {
+      throw new BadRequestError("Insufficient leave balance.");
+    }
+
+    // 8. Insert leave request
+    const insertResult = await client.query(
+      `INSERT INTO public.leave_requests
+         (
+           employee_id,
+           manager_id,
+           leave_type_id,
+           start_date,
+           end_date,
+           total_days,
+           day_details,
+           reason
+         )
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
+       RETURNING id, status`,
+      [
+        String(employee.employee_id),
+        String(employee.manager_id),
+        leaveTypeId,
+        startDate,
+        endDate,
+        totalDays,
+        JSON.stringify(dayDetails),
+        comment || null,
+      ]
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      request: insertResult.rows[0],
+      active_employee: true,
+      has_manager: true,
+      active_leave_type: true,
+    };
+
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // Preserve the original error.
+    }
+
+    throw error;
+
+  } finally {
+    client.release();
+  }
 };
 
 const getEmployeeLeaveRequests = async (userId) => {
@@ -132,7 +289,11 @@ const updateLeaveRequestStatus = async (
     transactionStarted = true;
 
     const pendingResult = await client.query(
-      `SELECT employee_id, leave_type_id, total_days
+      `SELECT employee_id,
+       leave_type_id,
+       total_days,
+       EXTRACT(YEAR FROM start_date)::int AS start_year,
+       EXTRACT(YEAR FROM end_date)::int AS end_year
        FROM public.leave_requests
        WHERE id = $1
          AND manager_id = $2
@@ -149,7 +310,13 @@ const updateLeaveRequestStatus = async (
     }
 
     if (status === "approved") {
-      const currentYear = new Date().getFullYear();
+      const leaveYear = pendingRequest.start_year;
+
+      if (leaveYear !== pendingRequest.end_year) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+        return { ok: false, reason: "CROSS_YEAR_REQUEST" };
+      }
       const balanceResult = await client.query(
         `UPDATE public.leave_balances
          SET used_days = used_days + $4::numeric
@@ -161,7 +328,7 @@ const updateLeaveRequestStatus = async (
         [
           String(pendingRequest.employee_id),
           pendingRequest.leave_type_id,
-          currentYear,
+          leaveYear,
           pendingRequest.total_days,
         ]
       );
@@ -169,7 +336,7 @@ const updateLeaveRequestStatus = async (
       if (balanceResult.rowCount !== 1) {
         await client.query("ROLLBACK");
         transactionStarted = false;
-        return { ok: false, reason: "INSUFFICIENT_BALANCE" };
+        return { ok: false, reason: "INSUFFICIENT_BALANCE", year: leaveYear};
       }
     }
 

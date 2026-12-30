@@ -51,6 +51,10 @@ export const useEmployeeRequests = () => {
           endDate: formatLeaveDate(request.end_date),
           days: Number(request.total_days ?? 0),
           status: formatLeaveStatus(request.status),
+          reviewerComment: request.reviewer_comment?.trim() || '',
+          reviewedAt: request.reviewed_at
+            ? formatLeaveDate(request.reviewed_at)
+            : '',
         }))
       )
     } catch (fetchError) {
